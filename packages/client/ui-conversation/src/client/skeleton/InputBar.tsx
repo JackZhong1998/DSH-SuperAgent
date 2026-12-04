@@ -248,37 +248,76 @@ export const InputBar = memo(function InputBar({
   // client-side size or count limit and upload as soon as they are picked.
   // The host enforces the same image limits at submit for callers that bypass
   // this composer.
-  const intakeFiles = useCallback((files: readonly File[], directories?: ReadonlySet<File>): void => {
-    if (uploadDenied || locked || machineBusy || (subagent !== null && !continuable)
-      || addFiles === undefined || files.length === 0) return
-    const rejected = ((): string | null => {
-      // Child prompts support images, but not generic file receipts or the
-      // Desktop path-reference fallback. Refuse mixed batches before intake.
-      if (continuable && files.some(file => directories?.has(file) || !isImageMediaType(file.type))) {
-        return t('image.unsupportedType')
+  const stageFiles = useCallback((files: readonly File[], directories?: ReadonlySet<File>): string | null => {
+    if (files.length === 0) return null
+    if (uploadDenied || locked || machineBusy || (subagent !== null && !continuable) || addFiles === undefined) {
+      return t('attachment.dropBlocked')
+    }
+    // Child prompts support images, but not generic file receipts or the
+    // Desktop path-reference fallback. Refuse mixed batches before intake.
+    if (continuable && files.some(file => directories?.has(file) || !isImageMediaType(file.type))) {
+      return t('image.unsupportedType')
+    }
+    if (imageLimits !== undefined) {
+      const mediaTypes = imageLimits.mediaTypes as readonly string[]
+      const images = files.filter(file => mediaTypes.includes(file.type))
+      const imageAttachments = attachments.filter(attachment => attachment.kind === 'image')
+      if (imageAttachments.length + images.length > imageLimits.maxImagesPerMessage) {
+        return t('image.tooMany', { count: imageLimits.maxImagesPerMessage })
       }
-      if (imageLimits !== undefined) {
-        const mediaTypes = imageLimits.mediaTypes as readonly string[]
-        const images = files.filter(file => mediaTypes.includes(file.type))
-        const imageAttachments = attachments.filter(attachment => attachment.kind === 'image')
-        if (imageAttachments.length + images.length > imageLimits.maxImagesPerMessage) {
-          return t('image.tooMany', { count: imageLimits.maxImagesPerMessage })
-        }
-        if (images.some(file => file.size > imageLimits.maxImageBytes)) {
-          return t('image.fileTooLarge', { size: imageSizeText(imageLimits.maxImageBytes) })
-        }
-        const total = imageAttachments.reduce((sum, attachment) => sum + attachment.file.size, 0)
-          + images.reduce((sum, file) => sum + file.size, 0)
-        if (total > imageLimits.maxMessageImageBytes) {
-          return t('image.totalTooLarge', { size: imageSizeText(imageLimits.maxMessageImageBytes) })
-        }
+      if (images.some(file => file.size > imageLimits.maxImageBytes)) {
+        return t('image.fileTooLarge', { size: imageSizeText(imageLimits.maxImageBytes) })
       }
-      return addFiles(files, directories)
-    })()
-    if (rejected !== null) showToast(rejected)
-  }, [uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, showToast, t])
-
+      const total = imageAttachments.reduce((sum, attachment) => sum + attachment.file.size, 0)
+        + images.reduce((sum, file) => sum + file.size, 0)
+      if (total > imageLimits.maxMessageImageBytes) {
+        return t('image.totalTooLarge', { size: imageSizeText(imageLimits.maxMessageImageBytes) })
+      }
+    }
+    return addFiles(files, directories)
+  }, [uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, t])
   const canAcceptDrop = !uploadDenied && (subagent === null || continuable) && !locked && !machineBusy && addFiles !== undefined
+  const intakeFiles = useCallback((files: readonly File[], directories?: ReadonlySet<File>): void => {
+    if (!canAcceptDrop) return
+    const rejected = stageFiles(files, directories)
+    if (rejected !== null) showToast(rejected)
+  }, [canAcceptDrop, stageFiles, showToast])
+
+  useEffect(() => {
+    const card = cardRef.current
+    if (card === null || occurrence !== 'main' || keyboard === undefined || !document.getElementById('tide-home')) return
+    const receive = (event: Event): void => {
+      const { text, files, directories, pickedItems = [], send, respond } = (event as CustomEvent<{
+        text: string
+        files: readonly File[]
+        directories: ReadonlySet<File>
+        pickedItems?: readonly { path: string; directory: boolean }[]
+        send?: boolean
+        respond: (result: string | null | false) => void
+      }>).detail
+      const current = keyboard.snapshot
+      const phase = current.phase
+      if (locked || machineBusy || phase === 'adjudicating' || phase === 'submitting' || phase === 'sending') {
+        respond(false)
+        return
+      }
+      // Never send a pre-existing workspace draft as a side effect of the Tide button.
+      if (send && (promptDenied || current.draft.trim() !== '' || current.attachmentIds.length > 0)) {
+        respond('tide:review-first')
+        return
+      }
+      if (files.length > 0 || pickedItems.length > 0) {
+        if (addFiles === undefined || subagent !== null) { respond(false); return }
+        const rejected = pickedItems.length > 0 ? addFiles(files, directories, true, pickedItems) : addFiles(files, directories, true)
+        if (rejected !== null) { respond(rejected); return }
+      }
+      keyboard.appendDraft(text)
+      if (send) keyboard.submit(resolveSubmitMode(busyEnter, running, 'enter', steeringAvailable), 'click')
+      respond(null)
+    }
+    card.addEventListener('dsh:tide-draft', receive)
+    return () => { card.removeEventListener('dsh:tide-draft', receive) }
+  }, [keyboard, occurrence, locked, machineBusy, addFiles, subagent, promptDenied, busyEnter, running, steeringAvailable])
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onPickFiles = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -463,6 +502,7 @@ export const InputBar = memo(function InputBar({
         tabIndex={-1}
         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
+        data-tide-draft-target={occurrence === 'main' ? '' : undefined}
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
         onMouseDown={onCardMouseDown}

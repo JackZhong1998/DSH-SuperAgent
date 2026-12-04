@@ -1,0 +1,27 @@
+/* The content column is centered, while text stays left-aligned for slide-style reading. */
+#tide-home #tide-outline {
+  position: absolute;
+  top: max(112px, calc(var(--dsh-frame-top-clearance, 0px) + 80px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 64px));
+  bottom: max(var(--tide-band), calc(var(--tide-input-clearance, 48px) + 58px));
+  overflow-y: auto;
+  color: #24282f;
+  background: transparent;
+  text-align: left;
+  -webkit-app-region: no-drag;
+}
+#tide-outline[hidden] { display: none !important; }
+#tide-outline h1 { margin: 0 0 28px; font-size: 32px; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; }
+#tide-outline ul { margin: 0; padding-left: 24px; }
+#tide-outline li { margin: 0 0 18px; font-size: 21px; line-height: 1.7; overflow-wrap: anywhere; }
+#tide-outline strong { font-weight: 500; color: #12151b; }
+#tide-outline .outline-status { margin: 0; font-size: 14px; line-height: 1.8; color: #747d8d; }
+#tide-outline .outline-transcript { margin: 0 0 32px; font-size: 16px; line-height: 1.8; color: #505660; overflow-wrap: anywhere; }
+#tide-outline .outline-transcript[hidden] { display: none; }
+@media (max-width: 600px) {
+  #tide-home #tide-outline { width: calc(100% - 40px); top: 112px; }
+  #tide-outline h1 { font-size: 26px; margin-bottom: 20px; }
+  #tide-outline li { font-size: 18px; margin-bottom: 14px; }
+}

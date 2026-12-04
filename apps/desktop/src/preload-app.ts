@@ -5,6 +5,7 @@ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-
 import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { DESKTOP_IPC, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
+import { FLOATING_ORB_IPC } from './floating-orb-ipc.ts'
 import { PLATFORM_IPC } from './platform-ipc.ts'
 import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
 import { syncNativeTheme } from './preload-theme.ts'
@@ -93,6 +94,21 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
   navigation.addEventListener('navigate', (event) => {
     if (new URL(event.destination.url).protocol === 'about:') event.preventDefault()
   })
+  if (process.isMainFrame) contextBridge.exposeInMainWorld('dshWake', {
+    control: (method: string, payload: object = {}) => ipcRenderer.invoke('dsh-desktop:wake-control', method, payload),
+    audio: (payload: { samples: Float32Array; revision: number }) => ipcRenderer.invoke('dsh-desktop:wake-audio', payload),
+    publishOrb: (snapshot: unknown) => ipcRenderer.invoke(FLOATING_ORB_IPC.publish, snapshot),
+    onFloatingCommand: (listener: (command: string) => void) => {
+      const handle = (_event: Electron.IpcRendererEvent, command: string): void => { listener(command) }
+      ipcRenderer.on(FLOATING_ORB_IPC.command, handle)
+      return () => { ipcRenderer.off(FLOATING_ORB_IPC.command, handle) }
+    },
+    onBackground: (listener: (background: boolean) => void) => {
+      const handle = (_event: Electron.IpcRendererEvent, background: boolean): void => { listener(background) }
+      ipcRenderer.on(FLOATING_ORB_IPC.visibility, handle)
+      return () => { ipcRenderer.off(FLOATING_ORB_IPC.visibility, handle) }
+    },
+  })
   contextBridge.exposeInMainWorld('dshOnboarding', {
     hasApiKey: () => ipcRenderer.invoke(DESKTOP_IPC.onboardingApiKey) as Promise<boolean>,
     setActive: (active: boolean) => { ipcRenderer.send(DESKTOP_IPC.onboardingActive, active) },
@@ -109,6 +125,9 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
   if (process.platform === 'win32') installMandatoryUpdateOverlay()
   contextBridge.exposeInMainWorld('__DSH_DIRECTORY_PICKER__', {
     pick: () => ipcRenderer.invoke(DESKTOP_IPC.directoryPick) as Promise<string | null>,
+  })
+  contextBridge.exposeInMainWorld('__DSH_TIDE_ITEMS_PICKER__', {
+    pick: () => ipcRenderer.invoke(DESKTOP_IPC.tideItemsPick) as Promise<readonly { path: string; directory: boolean }[]>,
   })
   // The composer cites dropped, picked, and pasted files and folders that
   // have a real path as `@path` references instead of uploading them; a

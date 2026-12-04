@@ -628,9 +628,16 @@ export interface ComposerBarInjected {
    * the browser shell reports host paths (the Desktop application), files
    * and folders with a real path become `@path` references in the draft
    * instead of uploads; `directories` names the members the drop source
-   * identified as directories.
+   * identified as directories. `localPathsOnly` requires a native path for
+   * every item and never stages file bytes, including for images. This mode
+   * also accepts paths selected with the native picker.
    */
-  addFiles: ((files: readonly File[], directories?: ReadonlySet<File>) => string | null) | undefined
+  addFiles: ((
+    files: readonly File[],
+    directories?: ReadonlySet<File>,
+    localPathsOnly?: boolean,
+    pickedItems?: readonly { path: string; directory: boolean }[],
+  ) => string | null) | undefined
   removeAttachment: ((id: DraftAttachmentId) => void) | undefined
   resolveDraftAttachments: ((ids: readonly DraftAttachmentId[]) => readonly ComposerAttachment[]) | undefined
   /** Restart one failed file upload; absent without a session. */

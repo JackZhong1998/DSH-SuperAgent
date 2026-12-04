@@ -458,6 +458,11 @@ export class SessionInputShell implements SessionInput {
     this.draftEditor.paste(text)
   }
 
+  /** Append text to the end of a live draft. @param text - plain text to append. */
+  appendDraft(text: string): void {
+    if (!this.disposed && !frozen(this.snapshot.phase)) this.draftEditor.appendDraft(text)
+  }
+
   /**
    * Enter adjudication + submit transaction + default sink with the draft, its
    * reference chips, and its attachments as the user sent them. Effects fan

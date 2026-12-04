@@ -507,7 +507,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       return {
         registerFileIntake: fileIntake,
         keyboard: shell,
-        addFiles: (files, directories = new Set()) => {
+        addFiles: (files, directories = new Set(), localPathsOnly = false, pickedItems = []) => {
           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')
           const { phase } = shell.snapshot
           if (phase === 'adjudicating' || phase === 'submitting' || phase === 'sending') {
@@ -519,8 +519,9 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
             const directory = directories.has(file)
             if (bridge === undefined && directory) return t('attachment.directoryDesktopOnly')
             const path = bridge?.pathFor(file) ?? ''
+            if (localPathsOnly && path === '') return t('attachment.pathUnsupported')
             if (directory && path === '') return t('attachment.pathUnavailable')
-            if (path === '' || (!directory && isImageMediaType(file.type))) {
+            if (!localPathsOnly && (path === '' || (!directory && isImageMediaType(file.type)))) {
               uploads.push(file)
               continue
             }
@@ -533,6 +534,17 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
               source: 'reference', ref: mention, label: directory ? `${label}/` : label,
               appearance: directory ? 'folder' : 'file', clipboardText: mention,
             })
+          }
+          if (localPathsOnly) {
+            for (const { path, directory } of pickedItems) {
+              if (bridge === undefined || !/^(?:\/|[a-z]:[\\/]|\\\\)/iu.test(path)) return t('attachment.pathUnsupported')
+              const mention = formatFileMention({ path: directory ? `${path.replace(/[\\/]+$/u, '')}/` : path, kind: 'file' }, false)
+              if (mention === undefined) return t('attachment.pathUnsupported')
+              const label = workspaceTitleOf(path) || path
+              references.push({ source: 'reference', ref: mention, label: directory && !label.endsWith('/') ? `${label}/` : label,
+                appearance: directory ? 'folder' : 'file', clipboardText: mention })
+            }
+            return shell.addReferences(references) ? null : t('attachment.dropBlocked')
           }
           try {
             // The Host stages uploads for ordinary Sessions only; a subagent continuation's images travel inline.

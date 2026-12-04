@@ -1,0 +1,75 @@
+#tide-gesture-settings {
+  --pref-ink: light-dark(#202020,#f2f2f2); --pref-muted: light-dark(#505050,#c9c9c9);
+  --pref-hover: light-dark(#0000000d,#ffffff19); --pref-line: light-dark(#00000022,#ffffff29);
+  --pref-accent: light-dark(#272727,#eee); --pref-solid: light-dark(#f5f5f5,#232323);
+  --pref-top:max(24px,calc(var(--dsh-frame-top-clearance,0px) + 12px)); --pref-right:28px;
+  --pref-trigger-size:42px; --pref-gap:8px; --pref-bottom:14px;
+  --pref-panel-top:calc(var(--pref-top) + var(--pref-trigger-size) + var(--pref-gap));
+  position:fixed; top:var(--pref-top); right:var(--pref-right); z-index:1200;
+  font:400 14px/1.55 -apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif; color:var(--pref-ink); -webkit-app-region:no-drag;
+}
+[data-platform=darwin] #tide-gesture-settings{--pref-top:54px}
+body[data-tide-home-active] #tide-gesture-settings{color-scheme:light}
+#tide-gesture-settings [hidden]{display:none!important}
+#tide-gesture-settings button{font:inherit;color:inherit;cursor:pointer;-webkit-app-region:no-drag}
+#tide-gesture-settings :is(button,input,summary):focus-visible{outline:2px solid var(--pref-accent);outline-offset:2px}
+#tide-gesture-settings button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
+#tide-gesture-settings .gesture-icon{display:grid;place-items:center;position:relative;width:var(--pref-trigger-size);height:var(--pref-trigger-size);padding:0;border:0;border-radius:50%;background:var(--pref-hover);color:var(--pref-accent);backdrop-filter:blur(10px)}
+#tide-gesture-settings .gesture-icon:hover,#tide-gesture-settings .gesture-icon[aria-expanded=true]{background:var(--pref-line)}
+#tide-gesture-settings .gesture-icon svg{stroke:currentColor}
+#tide-gesture-settings .gesture-dot{position:absolute;right:6px;top:6px;width:5px;height:5px;background:currentColor;border-radius:50%}
+#tide-gesture-panel{
+  position:fixed;inset:var(--pref-panel-top) var(--pref-right) auto auto;margin:0;padding:0;
+  width:min(360px,calc(100vw - var(--pref-right) - 14px));max-width:none;
+  max-height:min(600px,calc(100dvh - var(--pref-panel-top) - var(--pref-bottom)));
+  box-sizing:border-box;border:0;border-radius:24px;overflow:hidden;color:var(--pref-ink);font:inherit;
+  background:transparent;backdrop-filter:blur(10px);
+  box-shadow:0 16px 44px -19px light-dark(#0004,#0009),0 3px 12px -6px light-dark(#0003,#0008);
+  transform-origin:top right;
+}
+/* The reflection sits only on the bevel, not across the glass face. */
+#tide-gesture-panel::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:conic-gradient(from 5deg,light-dark(#0001,#fff3),#fff9 49deg,light-dark(#0002,#fff2) 128deg,#fff6 184deg,light-dark(#0002,#fff2) 256deg,#fffe 310deg,light-dark(#0001,#fff3));
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+}
+#tide-gesture-panel::backdrop{background:transparent}
+#tide-gesture-panel[open]{animation:pref-arrive .16s ease-out}
+@keyframes pref-arrive{from{transform:translateY(-3px) scale(.98)}to{transform:none}}
+#tide-gesture-panel .pref-layout{display:flex;flex-direction:column;max-height:inherit}
+#tide-gesture-panel .pref-head{padding:18px 24px 10px;flex:none}
+#tide-gesture-panel .pref-nav{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+#tide-gesture-panel .pref-brand,#tide-gesture-panel .pref-back{display:inline-flex;align-items:center;gap:7px;color:var(--pref-muted);font-size:12px}
+#tide-gesture-panel .pref-brand i{height:12px;width:12px;border-radius:50%;background:radial-gradient(at 32% 22%,#fffe,#aaa8 64%,#6668);box-shadow:0 2px 8px #0002}
+#tide-gesture-panel .pref-close,#tide-gesture-panel .pref-back{background:transparent;border:0;padding:4px 0}
+#tide-gesture-panel .pref-back::before{content:'‹';font:20px/1 sans-serif}
+#tide-gesture-panel .pref-close{border-radius:50%;width:32px;height:32px;padding:0;background:var(--pref-hover);font:22px/1 -apple-system,sans-serif;color:var(--pref-muted)}
+#tide-gesture-panel h2{color:var(--pref-ink);font-family:inherit;font-size:25px;font-weight:500;line-height:1.32;margin:12px 0 0;letter-spacing:-.04em}
+#tide-gesture-panel h2:focus{outline:none}
+#tide-gesture-panel .pref-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 24px 22px;scrollbar-color:var(--pref-line) transparent}
+#tide-gesture-panel .pref-rows{display:grid;gap:2px}
+#tide-gesture-panel .pref-row{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(0,auto) 10px;align-items:center;gap:10px;width:100%;min-height:57px;text-align:start;padding:6px 8px;border:0;border-radius:14px;background:transparent}
+#tide-gesture-panel .pref-row:enabled:hover,#tide-gesture-panel .pref-help:hover,#tide-gesture-panel .pref-close:hover{background:var(--pref-hover)}
+#tide-gesture-panel .pref-label{font-size:15px;font-weight:500}
+#tide-gesture-panel .pref-value{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pref-muted);font-size:12px}
+#tide-gesture-panel .pref-chevron{font:20px/1 sans-serif;color:var(--pref-muted)}
+#tide-gesture-panel .pref-mark{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:var(--pref-hover);color:var(--pref-accent)}
+#tide-gesture-panel .mark-voice{gap:2px}.mark-voice i{background:currentColor;width:2px;height:5px;border-radius:3px}.mark-voice i:nth-child(even){height:12px}.mark-voice i:nth-child(3){height:19px}
+#tide-gesture-panel .mark-gesture{font-size:22px}#tide-gesture-panel .mark-orb i{height:19px;width:19px;border-radius:50%;background:radial-gradient(at 30% 25%,#fffe,#aaa8 58%,#6668);box-shadow:0 2px 6px #0002}
+#tide-gesture-panel .pref-help{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--pref-line);background:transparent;color:var(--pref-muted);font-size:13px;padding:13px 10px 5px;margin-top:10px}
+#tide-gesture-panel .gesture-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;cursor:pointer}
+#tide-gesture-panel .pref-gesture-row{display:flex;align-items:center;gap:10px;padding-right:8px}
+#tide-gesture-panel .pref-gesture-row .pref-row{min-width:0;flex:1;grid-template-columns:38px minmax(0,1fr) 10px}
+#tide-gesture-panel .pref-gesture-row .pref-value{display:none}
+#tide-gesture-panel .pref-gesture-group .gesture-status{margin:0 8px 10px 56px;min-height:36px}
+#tide-gesture-panel input[role=switch]{appearance:none;flex:none;width:36px;height:22px;border:0;border-radius:50px;background:var(--pref-line);margin:0;cursor:pointer}
+#tide-gesture-panel input[role=switch]::before{content:'';display:block;width:16px;height:16px;border-radius:50%;margin:3px;background:light-dark(#fff,#272727);box-shadow:0 1px 4px #00000033;transition:transform .14s}
+#tide-gesture-panel input[role=switch]:checked{background:var(--pref-accent)}#tide-gesture-panel input[role=switch]:checked::before{transform:translateX(14px)}
+#tide-gesture-panel .gesture-status,#tide-gesture-panel .pref-note{font-size:12px;color:var(--pref-muted);margin:6px 0 15px}
+#tide-gesture-panel .pref-note{margin:16px 0 0}#tide-gesture-settings[data-state=error] .gesture-status{color:light-dark(#944c49,#ffaca4)}
+#tide-gesture-panel details{margin:14px 0 0}#tide-gesture-panel summary{cursor:pointer;color:var(--pref-accent);padding:5px 0;font-size:13px}
+#tide-gesture-panel dl{margin:8px 0;color:var(--pref-ink)}#tide-gesture-panel dt{margin-top:14px;font-weight:500}#tide-gesture-panel dd{margin:3px 0 0;color:var(--pref-muted);font-size:13px}#tide-gesture-panel h3{margin:10px 0;color:var(--pref-muted);font-size:13px;font-weight:500}
+.gesture-capture{position:fixed;left:-2px;bottom:-2px;width:1px;height:1px;opacity:0;pointer-events:none}
+@media(max-width:480px){#tide-gesture-settings{--pref-right:14px}#tide-gesture-panel .pref-head{padding-inline:18px}#tide-gesture-panel .pref-scroll{padding-inline:18px}}
+@media(prefers-reduced-motion:reduce){#tide-gesture-panel[open],#tide-gesture-panel *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-transparency:reduce){#tide-gesture-panel{background:var(--pref-solid);backdrop-filter:none}}

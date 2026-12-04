@@ -88,6 +88,8 @@ export interface ComposerKeyboard {
   steerQueue(): void
   /** Insert pasted plain text over the current editor selection (reference-placeholder-sanitized). */
   paste(text: string): void
+  /** Append text as separate paragraphs without replacing existing draft content or chips. */
+  appendDraft(text: string): void
   /**
    * The live selection as a detect-coordinate span (menu-launcher synthetic
    * hits replace it on pick); an absent selection answers a collapsed span at

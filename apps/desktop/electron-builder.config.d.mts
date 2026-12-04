@@ -25,6 +25,7 @@ export interface DesktopElectronBuilderConfig {
     readonly extendInfo: {
       readonly CFBundleLocalizations: readonly string[]
       readonly NSMicrophoneUsageDescription: string
+      readonly NSCameraUsageDescription: string
     }
     readonly entitlements: string
     readonly entitlementsInherit: string

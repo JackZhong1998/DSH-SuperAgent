@@ -24,6 +24,23 @@ beforeEach(() => {
 })
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.resetModules() })
 
+it('exposes wake PCM and controls only to the application main frame', async () => {
+  vi.stubGlobal('location', new URL('dsh-app://app/'))
+  await import('../src/preload-app.ts')
+  const bridge = electron.contextBridge.exposeInMainWorld.mock.calls.find(([name]) => name === 'dshWake')?.[1] as {
+    control(method: string, payload?: object): Promise<unknown>
+    audio(payload: { samples: Float32Array; revision: number }): Promise<unknown>
+  }
+  const payload = { samples: new Float32Array(1280), revision: 1 }
+  await bridge.control('status'); await bridge.audio(payload)
+  expect(electron.ipcRenderer.invoke).toHaveBeenCalledWith('dsh-desktop:wake-control', 'status', {})
+  expect(electron.ipcRenderer.invoke).toHaveBeenCalledWith('dsh-desktop:wake-audio', payload)
+  vi.resetModules(); electron.contextBridge.exposeInMainWorld.mockClear()
+  vi.stubGlobal('process', { ...process, isMainFrame: false })
+  await import('../src/preload-app.ts')
+  expect(electron.contextBridge.exposeInMainWorld.mock.calls.some(([name]) => name === 'dshWake')).toBe(false)
+})
+
 it('reads only native login API-key presence through the onboarding bridge', async () => {
   vi.stubGlobal('location', new URL('dsh-app://app/'))
   electron.ipcRenderer.invoke.mockResolvedValueOnce(true)

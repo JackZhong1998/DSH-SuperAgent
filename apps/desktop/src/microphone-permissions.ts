@@ -1,31 +1,33 @@
-/** Microphone access belongs to the primary application frame and the operating system. */
+/** Microphone and opt-in camera access belong only to the primary application frame. */
 import { systemPreferences, type Session, type WebContents } from 'electron'
 
 function applicationFrame(url: string): boolean {
   try {
     const parsed = new URL(url)
     return parsed.protocol === 'dsh-app:' && parsed.hostname === 'app'
-  } catch (_error) { return false /* Invalid frame URLs cannot request microphone access. */ }
+  } catch (_error) { return false /* Invalid frame URLs cannot request media access. */ }
 }
 
 /**
- * Handle microphone requests from the owned application window; other permissions retain Electron's defaults.
- * @param session - application's browser session.
- * @param primary - current primary window contents, absent while no window is open.
+ * Handle microphone and camera requests from the owned application window; other permissions retain Electron's defaults.
+ * @param session - Application's browser session.
+ * @param primary - Current primary window contents, absent while no window is open.
  */
 export function installMicrophonePermissions(session: Pick<Session, 'setPermissionCheckHandler' | 'setPermissionRequestHandler'>, primary: () => WebContents | undefined): void {
   session.setPermissionCheckHandler((contents, permission, origin, details) => {
     if (permission !== 'media') return true
-    return contents != null && contents === primary() && details.isMainFrame
-      && applicationFrame(origin) && details.mediaType === 'audio'
-      && (process.platform !== 'darwin' || systemPreferences.getMediaAccessStatus('microphone') === 'granted')
+    if (contents == null || contents !== primary() || !details.isMainFrame || !applicationFrame(origin)) return false
+    const device = details.mediaType === 'audio' ? 'microphone' : details.mediaType === 'video' ? 'camera' : undefined
+    return device !== undefined && (process.platform !== 'darwin' || systemPreferences.getMediaAccessStatus(device) === 'granted')
   })
   session.setPermissionRequestHandler((contents, permission, callback, details) => {
     if (permission !== 'media') { callback(true); return }
     const allowed = contents === primary() && details.isMainFrame && applicationFrame(details.requestingUrl)
-      && 'mediaTypes' in details && details.mediaTypes.length === 1 && details.mediaTypes[0] === 'audio'
-    if (!allowed) { callback(false); return }
+      && 'mediaTypes' in details && details.mediaTypes.length === 1
+    if (!allowed || !('mediaTypes' in details)) { callback(false); return }
+    const device = details.mediaTypes[0] === 'audio' ? 'microphone' : details.mediaTypes[0] === 'video' ? 'camera' : undefined
+    if (device === undefined) { callback(false); return }
     if (process.platform !== 'darwin') { callback(true); return }
-    void systemPreferences.askForMediaAccess('microphone').then(callback, () => { callback(false) })
+    void systemPreferences.askForMediaAccess(device).then(callback, () => { callback(false) })
   })
 }

@@ -33,6 +33,7 @@ dist-exe/
 /dist/
 apps/desktop/.desktop-build/
 apps/desktop/.desktop-dev/
+apps/desktop/resources/voice-models/
 python/sdk-runtime/src/deepseek_harness_runtime/runtime/
 __pycache__/
 python/**/.pytest_cache/

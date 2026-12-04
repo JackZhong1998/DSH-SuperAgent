@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogReturnValue } from 'electron'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { DESKTOP_IPC } from '../src/ipc.ts'
 
 const electron = vi.hoisted(() => ({
@@ -46,6 +49,24 @@ describe('Desktop directory picker', () => {
     electron.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
     await expect(f.handler(f.event)).resolves.toBeNull()
     expect(electron.showOpenDialog).toHaveBeenCalledTimes(2)
+  })
+
+  it('returns only paths and directory flags for Tide selections', async () => {
+    const f = fixture()
+    const workspace = await mkdtemp(join(tmpdir(), 'tide-items-'))
+    try {
+      const file = join(workspace, 'notes.txt')
+      await writeFile(file, 'test')
+      const handler = electron.handle.mock.calls.find(([name]) => name === DESKTOP_IPC.tideItemsPick)![1]
+      electron.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [file, workspace] })
+      await expect(handler(f.event)).resolves.toEqual([{ path: file, directory: false }, { path: workspace, directory: true }])
+      expect(electron.showOpenDialog).toHaveBeenCalledExactlyOnceWith(f.window, {
+        properties: ['openFile', 'multiSelections', ...(process.platform === 'darwin' ? ['openDirectory'] : [])],
+      })
+      await expect(handler({ ...f.event, senderFrame: {} } as IpcMainInvokeEvent)).rejects.toThrow('unowned renderer')
+      electron.showOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] })
+      await expect(handler(f.event)).resolves.toEqual([])
+    } finally { await rm(workspace, { recursive: true, force: true }) }
   })
 
   it('releases a failed dialog so the user can retry', async () => {

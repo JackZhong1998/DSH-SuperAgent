@@ -563,6 +563,49 @@ describe('composer placeholder visibility', () => {
 })
 
 describe('image draft rail', () => {
+  it('forwards native file references and appends landing text without sending or replacing the draft', async () => {
+    const home = document.createElement('main')
+    home.id = 'tide-home'
+    document.body.append(home)
+    onTestFinished(() => home.remove())
+    const addFiles = vi.fn<NonNullable<InputBarProps['addFiles']>>().mockReturnValueOnce('path unavailable').mockReturnValue(null)
+    const { shell, view } = bench({ draft: 'original draft', addFiles })
+    const submit = vi.spyOn(shell, 'submit')
+    const card = view.container.querySelector('[data-tide-draft-target]')!
+    const report = vi.fn()
+    const file = new File([], 'tide-folder')
+    const directories = new Set([file])
+    const receive = () => act(() => {
+      card.dispatchEvent(new CustomEvent('dsh:tide-draft', { detail: { text: 'landing draft', files: [file], directories, respond: report } }))
+    })
+    receive()
+    expect(report).toHaveBeenLastCalledWith('path unavailable')
+    expect(shell.snapshot.draft).toBe('original draft')
+    receive()
+    expect(addFiles).toHaveBeenLastCalledWith([file], directories, true)
+    expect(report).toHaveBeenLastCalledWith(null)
+    await vi.waitFor(() => { expect(shell.snapshot.draft).toMatch(/^original draft\n+landing draft$/u) })
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it.each(['', 'existing draft'])('only sends explicit Tide input into an empty composer (%j)', (draft) => {
+    const home = document.createElement('main')
+    home.id = 'tide-home'
+    document.body.append(home)
+    onTestFinished(() => home.remove())
+    const { shell, view } = bench({ draft })
+    const submit = vi.spyOn(shell, 'submit').mockImplementation(() => {})
+    const respond = vi.fn()
+    act(() => {
+      view.container.querySelector('[data-tide-draft-target]')!.dispatchEvent(new CustomEvent('dsh:tide-draft', {
+        detail: { text: 'from Tide', files: [], directories: new Set(), send: true, respond },
+      }))
+    })
+    expect(respond).toHaveBeenLastCalledWith(draft ? 'tide:review-first' : null)
+    expect(shell.snapshot.draft).toBe(draft || 'from Tide')
+    expect(submit).toHaveBeenCalledTimes(draft ? 0 : 1)
+  })
+
   it.each([false, true])('accepts pasted and dropped images for a continuable child (running=%s)', async (running) => {
     const addFiles = vi.fn(() => null)
     const { textarea, shell, slotCalls } = bench({ subagent: CONTINUABLE_CHILD, running, addFiles })

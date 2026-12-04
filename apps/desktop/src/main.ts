@@ -35,6 +35,8 @@ import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-vi
 import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
+import { DesktopFloatingOrb } from './floating-orb.ts'
+import { installLocalWake } from './wake-detection.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
 import { readDeviceInfo } from './device-info.ts'
@@ -295,6 +297,8 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      // The opted-in microphone must keep delivering wake audio when the primary window is hidden.
+      backgroundThrottling: !primary,
       webviewTag: primary,
       devTools: true,
     },
@@ -701,9 +705,10 @@ async function main(): Promise<void> {
     return welcomeBackend.read()
   }
   stopForRecovery = async () => {
+    floatingOrb.dispose()
     const reports = stopOperationReports()
     try { await backend.close() }
-    finally { await Promise.all([operationJournal?.drain(500), reports]) }
+    finally { await Promise.all([operationJournal?.drain(500), reports, localWake.dispose()]) }
   }
 
   const reconcileBackend = (): Promise<void> => {
@@ -774,7 +779,7 @@ async function main(): Promise<void> {
         await disposeFileDrag().catch((error: unknown) => { console.error(error) })
         requireCleanStop = true
         updateStopFailure = undefined
-        await Promise.all([backend.stop(), stopOperationReports()])
+        await Promise.all([backend.stop(), stopOperationReports(), localWake.dispose()])
         updateStoppedHost = true
         // The backend's async cleanup callback can assign this after the reset above.
         const stopFailure = updateStopFailure as DesktopHostUncleanExitError | undefined
@@ -837,9 +842,15 @@ async function main(): Promise<void> {
     if (url.hostname === 'shell') return serveWebDocument(request, join(app.getAppPath(),
       url.pathname === '/design-platform.css' ? 'lib/welcome' : 'renderer'))
     if (url.hostname === 'app') {
+      if (url.pathname.startsWith('/gesture/') || ['/tide-orb.js', '/tide-orb.css', '/tide-outline.js', '/tide-outline.css', '/tide-wake.js', '/tide-wake-test.js', '/tide-wake.css', '/tide-audio.js', '/tide-pcm-worklet.js'].includes(url.pathname)) {
+        return serveWebDocument(request, join(app.getAppPath(), 'renderer'))
+      }
       if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/assets/')
         || ['/favicon.svg', '/manifest.webmanifest'].includes(url.pathname)) {
-        return serveWebDocument(request, join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'))
+        return serveWebDocument(request, join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'), {
+          template: join(app.getAppPath(), 'renderer', 'tide-home.html'),
+          locale: locale.id,
+        })
       }
       if (backend.host === undefined || hostUrl === undefined || hostCookie === undefined) {
         return Promise.resolve(new Response(null, { status: 503 }))
@@ -851,6 +862,13 @@ async function main(): Promise<void> {
 
   installDesktopDirectoryPicker(() => mainWindow)
   installMicrophonePermissions(session.defaultSession, () => mainWindow?.webContents)
+  const localWake = await installLocalWake(assertProductSender, () => {})
+  const floatingOrb = new DesktopFloatingOrb({
+    appRoot: app.getAppPath(),
+    assertPrimary: assertProductSender,
+    enabled: () => enteredWorkspace && !quitting && !shuttingDown && !recovery.active && !isMandatory(),
+    open: () => { focusPrimaryWindow() },
+  })
   const shortcuts = installDesktopShortcuts(() => mainWindow, app.getPath('userData'),
     process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux', () => { refreshApplicationMenu() }, window => updateOverlays.input(window))
   app.on('will-quit', () => { shortcuts.dispose() })
@@ -1225,8 +1243,9 @@ async function main(): Promise<void> {
     updates.dispose()
   })
 
-  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
+  const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'white-orb.png')
     : join(process.resourcesPath, 'icon.png')
+  if (process.platform === 'darwin') app.dock?.setIcon(nativeImage.createFromPath(applicationIconPath))
   app.setAboutPanelOptions({
     applicationName: 'DeepSeek Harness',
     applicationVersion: app.getVersion(),
@@ -1395,6 +1414,7 @@ async function main(): Promise<void> {
   const createMainWindow = (): BrowserWindow => {
     const window = createWindow(appPreload, false, true)
     mainWindow = window
+    floatingOrb.bind(window)
     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
     shortcuts.attach(window)
     window.on('focus', automaticCheck)
@@ -1460,6 +1480,7 @@ async function main(): Promise<void> {
     else window.showInactive()
     const wasInWorkspace = enteredWorkspace
     enteredWorkspace = true
+    floatingOrb.sync()
     if (!wasInWorkspace) refreshApplicationMenu()
     if (welcomeWindow !== undefined) {
       welcomeWindow.close()
@@ -1577,7 +1598,7 @@ async function main(): Promise<void> {
   })
 
   app.on('activate', (_event, hasVisibleWindows) => {
-    if (!hasVisibleWindows) focusPrimaryWindow()
+    if (!hasVisibleWindows || mainWindow?.isVisible() !== true || mainWindow.isMinimized()) focusPrimaryWindow()
   })
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
@@ -1590,13 +1611,17 @@ async function main(): Promise<void> {
     quitConfirmation.dispose()
     backgroundNotice?.dispose()
     tray?.dispose()
+    floatingOrb.dispose()
     stopAccount?.()
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
     if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.hide()
     updateSchedule.dispose()
     updateDialog.dispose()
     mandatoryUI?.dispose()
-    void Promise.all([stopOperationReports(), Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
+    void Promise.all([
+      stopOperationReports(),
+      localWake.dispose(),
+      Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
       backend.close().then(async () => { await operationJournal?.drain(500) }, async (error: unknown) => {
         await operationJournal?.drain(500)
         throw error
@@ -1613,6 +1638,7 @@ async function main(): Promise<void> {
       backgroundNotice?.dispose()
       updateJournal?.action('quit-requested')
       tray?.dispose()
+      floatingOrb.dispose()
       updateDialog.dispose()
       mandatoryUI?.dispose()
       // Installation preparation already awaited Platform storage cleanup.

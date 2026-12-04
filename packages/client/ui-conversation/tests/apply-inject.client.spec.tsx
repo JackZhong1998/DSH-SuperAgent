@@ -632,6 +632,28 @@ describe('Conversation inject API', () => {
     }
   })
 
+  it('keeps Tide files, images and folders as local references with no upload fallback', async () => {
+    vi.stubGlobal('__DSH_HOST_PATHS__', { pathFor: (file: File) => file.name === 'pathless.txt' ? '' : `/proj/${file.name}` })
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const b = await bench()
+    onTestFinished(() => b.runtime.dispose())
+    const composer = b.composerApi(ROOT)
+    const { state } = b.inputApi(ROOT)
+    const file = new File(['sample'], 'note.txt', { type: 'text/plain' })
+    const image = new File(['sample'], 'image.png', { type: 'image/png' })
+    const folder = new File([], 'my folder')
+    const pathless = new File(['sample'], 'pathless.txt')
+    expect(composer.addFiles?.([file, pathless], undefined, true)).not.toBeNull()
+    expect(state.getSnapshot().draft).toBe('')
+    expect(composer.addFiles?.([file, folder, image], new Set([folder]), true)).toBeNull()
+    expect(state.getSnapshot().draft).toBe('@/proj/note.txt @"/proj/my folder/" @/proj/image.png ')
+    expect(composer.addFiles?.([], undefined, true, [{ path: '/proj/Picked folder', directory: true }, { path: '/proj/report.pdf', directory: false }])).toBeNull()
+    expect(state.getSnapshot().draft).toContain('@"/proj/Picked folder/" @/proj/report.pdf')
+    expect(composer.addFiles?.([], undefined, true, [{ path: 'relative/folder', directory: true }])).not.toBeNull()
+    expect(state.getSnapshot().attachmentIds).toEqual([])
+    expect(b.rootUpload).not.toHaveBeenCalled()
+  })
+
   it('preserves selected text and file order and restores pasted directory chips from the draft', async () => {
     vi.stubGlobal('__DSH_HOST_PATHS__', { pathFor: (file: File) => `/proj/${file.name}` })
     onTestFinished(() => { vi.unstubAllGlobals(); cleanup() })

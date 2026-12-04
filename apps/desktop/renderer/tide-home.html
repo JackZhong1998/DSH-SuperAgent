@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DeepSeek Harness · 潮汐</title>
+  <link rel="icon" href="data:," />
+  <!-- tide-home:styles:start -->
+  <style>
+    #tide-home {
+      --tide-paper: #fff;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      overflow: hidden;
+      isolation: isolate;
+      background: var(--tide-paper);
+      color: #747d8d;
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-app-region: no-drag;
+    }
+    #tide-home[hidden], #tide-return[hidden] { display: none !important; }
+    #tide-home { --tide-band: clamp(96px, 20vh, 220px); }
+    #tide-home .tide-composer {
+      position: absolute;
+      z-index: 1;
+      inset: auto 0 12px;
+      width: min(300px, calc(100% - 40px));
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+    #tide-home .tide-composer[data-expanded], #tide-home .tide-composer[data-drop] {
+      width: min(480px, calc(100% - 40px));
+    }
+    #tide-home .tide-composer[hidden], #tide-home .tide-files[hidden], #tide-home .tide-compose-status[hidden] { display: none; }
+    #tide-home .tide-input-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 32px;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+    }
+    #tide-home .tide-composer[data-expanded] .tide-input-row,
+    #tide-home .tide-composer[data-drop] .tide-input-row { height: 44px; }
+    #tide-home .tide-input-row::before {
+      content: '';
+      position: absolute;
+      inset: auto 38px 1px;
+      height: 9px;
+      background: radial-gradient(ellipse at center, #5475b337 0%, #708bc41a 44%, transparent 73%);
+      filter: blur(2px);
+      pointer-events: none;
+    }
+    #tide-home .tide-composer[data-expanded] .tide-input-row::before,
+    #tide-home .tide-composer[data-drop] .tide-input-row::before {
+      background: radial-gradient(ellipse at center, #4769a85c 0%, #708bc42b 44%, transparent 73%);
+    }
+    #tide-home #tide-draft {
+      position: relative;
+      box-sizing: border-box;
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      padding: 0 4px;
+      border: 0;
+      border-radius: 0;
+      outline: none;
+      background: transparent;
+      color: transparent;
+      font: inherit;
+      font-size: 13px;
+      text-align: start;
+    }
+    #tide-home #tide-draft:placeholder-shown { text-align: center; }
+    #tide-home #tide-draft::placeholder { color: transparent; }
+    #tide-home .tide-composer[data-expanded] #tide-draft { color: #142844; }
+    #tide-home .tide-composer[data-expanded] #tide-draft::placeholder { color: #203453; opacity: 1; }
+    #tide-home .tide-composer:not([data-expanded]) .tide-files { display: none; }
+    #tide-home .tide-input-action {
+      position: relative;
+      display: grid;
+      place-items: center;
+      grid-row: 1;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      corner-shape: round;
+      background: radial-gradient(circle, #5676ba18, transparent 75%);
+      backdrop-filter: blur(5px) saturate(1.08);
+      color: #314465;
+      cursor: pointer;
+    }
+    #tide-home #tide-pick-file { grid-column: 1; }
+    #tide-home #tide-send { grid-column: 3; }
+    #tide-home .tide-input-action[hidden] { display: none; }
+    #tide-home .tide-input-action:disabled { opacity: .46; cursor: default; }
+    #tide-home .tide-input-action:focus-visible { outline: 2px solid #4d689f; outline-offset: 2px; }
+    @media (hover: hover) {
+      #tide-home .tide-input-action:enabled:hover { background: radial-gradient(circle, #5676ba36, transparent 75%); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      #tide-home .tide-input-action { backdrop-filter: none; background: #dce5fa; }
+    }
+    #tide-home .tide-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      max-height: 76px;
+      overflow: hidden auto;
+      scrollbar-width: thin;
+      margin: 0;
+      padding: 2px;
+      list-style: none;
+    }
+    #tide-home .tide-files li {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      padding-left: 8px;
+      box-sizing: border-box;
+      border-radius: 999px;
+      corner-shape: round;
+      background: #dae5ff60;
+      color: #263658;
+      font-size: 12px;
+    }
+    #tide-home .tide-files li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #tide-home .tide-files button {
+      flex: 0 0 30px;
+      min-height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      corner-shape: round;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    #tide-home .tide-files button:focus-visible { outline: 2px solid #6281c6; outline-offset: -2px; }
+    #tide-home .tide-compose-status {
+      width: fit-content;
+      margin: 0;
+      padding: 4px 10px;
+      border-radius: var(--dsw-radius-md, 12px);
+      background: #fff;
+      color: #405574;
+      font-size: 12px;
+      line-height: 18px;
+      overflow-wrap: anywhere;
+    }
+    @media (pointer: coarse) { #tide-home #tide-draft { font-size: 16px; } }
+    [data-platform="darwin"] #tide-home { --tide-title-strip: 54px; }
+    #tide-home .tide-window-drag { display: none; -webkit-app-region: initial; }
+    /* The tabs follow this strip in the document so their no-drag box takes precedence. */
+    html[data-platform="darwin"] body:not([data-tide-settings-open]) #tide-home:not([hidden]) .tide-window-drag {
+      display: block;
+      position: absolute;
+      inset: 0 0 auto;
+      height: var(--tide-title-strip);
+      -webkit-app-region: drag;
+    }
+    #tide-home .tide-header {
+      z-index: 1;
+      position: absolute;
+      top: max(24px, calc(var(--dsh-frame-top-clearance, 0px) + 12px));
+      left: 28px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      -webkit-app-region: no-drag;
+    }
+    body:not([data-tide-settings-open]) #tide-home:not([hidden]) .tide-header::after {
+      content: '';
+      flex: 1;
+      align-self: stretch;
+      -webkit-app-region: drag;
+    }
+    [data-platform="darwin"] #tide-home .tide-header { top: var(--tide-title-strip); }
+    .tide-mode {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      box-sizing: border-box;
+      height: 44px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 999px;
+      corner-shape: round;
+      background: rgba(244, 246, 250, .58);
+      backdrop-filter: blur(20px) saturate(115%);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.94), 0 3px 18px rgba(97,115,147,.045);
+      color: #505e75;
+      font: 400 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      transition: background 250ms ease;
+    }
+    .tide-mode-label { display: block; white-space: nowrap; }
+    .tide-mode-orb {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      corner-shape: round;
+      background:
+        radial-gradient(ellipse at 30% 28%, rgba(255,255,255,.9), transparent 65%),
+        radial-gradient(ellipse at 75% 68%, rgba(157,148,211,.5), transparent 75%),
+        radial-gradient(ellipse at 25% 65%, rgba(148,186,218,.55), transparent 80%);
+      box-shadow: inset 0 0 5px rgba(255,255,255,.48);
+      filter: blur(.4px);
+    }
+    .tide-mode:focus-visible { outline: 2px solid #6281c6; outline-offset: 4px; }
+    #tide-switch .tide-mode-label {
+      max-width: 0;
+      margin-left: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-width 320ms ease, margin-left 320ms ease, opacity 180ms ease;
+    }
+    #tide-switch:focus-visible .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
+    #tide-return {
+      position: fixed;
+      left: 76px;
+      bottom: 24px;
+      z-index: 110;
+      min-width: 82px;
+      height: 36px;
+      gap: 7px;
+      background: light-dark(rgba(246,248,252,.52), rgba(66,72,87,.48));
+      box-shadow: inset 0 1px 1px light-dark(#ffffffd9, #ffffff12), 0 3px 18px rgba(97,115,147,.045);
+      color: var(--dsw-alias-label-primary, #505e75);
+    }
+    #tide-return .tide-mode-orb { width: 16px; height: 16px; }
+    @media (hover: hover) {
+      #tide-switch:hover { background: rgba(237,241,247,.75); }
+      #tide-switch:hover .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
+      #tide-return:hover { background: light-dark(rgba(241,244,250,.88), rgba(83,90,107,.65)); }
+    }
+    @media (hover: none) {
+      #tide-switch .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tide-mode, #tide-switch .tide-mode-label { transition: none; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .tide-mode { background: #f4f6fa; backdrop-filter: none; }
+      #tide-return { background: var(--dsw-alias-bg-base, #f4f6fa); }
+    }
+    #tide-home .tide-atmosphere {
+      position: absolute;
+      inset: auto 0 0;
+      height: var(--tide-band);
+      overflow: hidden;
+      pointer-events: none;
+      contain: layout paint;
+      background: transparent;
+    }
+    #tide-home .tide-fluid {
+      display: block;
+      width: 100%;
+      height: 100%;
+      filter: blur(1.5px);
+    }
+    #tide-home .tide-notice {
+      position: absolute;
+      left: 50%;
+      bottom: 38px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 48px);
+      box-sizing: border-box;
+      padding: 12px 18px;
+      background: #fff;
+      color: #505660;
+      font-size: 13px;
+      line-height: 20px;
+      text-align: center;
+    }
+    #tide-home .tide-notice[data-workspace] { bottom: auto; top: max(112px, calc(var(--dsh-frame-top-clearance, 0px) + 76px)); }
+    #tide-home .tide-notice[hidden], #tide-workspace-retry[hidden] { display: none; }
+    #tide-workspace-retry {
+      margin-left: 8px;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: #edf2fc;
+      color: #263658;
+      font: inherit;
+      cursor: pointer;
+    }
+    #tide-workspace-retry:focus-visible { outline: 2px solid #6281c6; outline-offset: 2px; }
+    body[data-tide-home-active] > #root { visibility: hidden; interactivity: inert; }
+    /* Body portals have their own native drag regions. Hide them, not just #root. */
+    body[data-tide-home-active] > [data-document-portal] { display: none !important; }
+    @media (max-width: 600px) {
+      #tide-home .tide-header { left: 20px; right: 20px; }
+      #tide-return { left: 20px; bottom: 72px; }
+    }
+  </style>
+  <style>
+    /* The tab strip lives in the title bar; keep its hit area clear of native controls. */
+    #tide-home { --dial-top: calc(var(--dsh-frame-top-clearance, 0px) + 7px); --dial-end: max(124px, calc(var(--dial-top) + 100px)); }
+    [data-platform="darwin"] #tide-home { --dial-top: 6px; --dial-side: 96px; }
+    #tide-task-dial {
+      position: absolute; z-index: 2; top: var(--dial-top); left: 50%; transform: translateX(-50%);
+      width: min(930px, calc(100% - 2 * var(--dial-side, 24px))); height: 43px;
+      user-select: none; -webkit-app-region: no-drag; cursor: grab; touch-action: pan-y;
+    }
+    #tide-task-dial .dial-arc { position: absolute; bottom: -3px; left: 0; width: 100%; height: 15px; pointer-events: none; overflow: visible; }
+    #tide-task-dial .dial-tabs {
+      position: relative; display: flex; align-items: flex-start; gap: 3px; box-sizing: border-box;
+      width: 100%; height: 100%; padding: 2px 3px 5px; overflow: hidden; scrollbar-width: none;
+    }
+    #tide-task-dial[data-dragging], #tide-task-dial[data-dragging] button { cursor: grabbing; }
+    #tide-task-dial .dial-tab {
+      appearance: none; box-sizing: border-box; position: relative; isolation: isolate; flex: 1 0 96px; min-width: 0; display: grid; place-items: center;
+      height: 32px; margin: 0; padding: 0 9px; border: 0; border-radius: 8px; background: none; box-shadow: none;
+      color: #667287; font: 400 13px/20px -apple-system, 'PingFang SC', sans-serif; cursor: pointer; -webkit-app-region: no-drag;
+    }
+    #tide-task-dial .dial-name { position: relative; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tide-task-dial .dial-tab:hover { color: #35455c; }
+    #tide-task-dial .dial-tab[aria-selected="true"] { color: #313338; font-weight: 500; }
+    #tide-task-dial .dial-mist {
+      display: none; position: absolute; z-index: -1; pointer-events: none;
+      width: min(calc(100% + 4px), 150px); height: 41px; inset: -4px 0 auto; margin-inline: auto; overflow: visible;
+    }
+    #tide-task-dial .dial-tab[aria-selected="true"] .dial-mist { display: block; }
+    #tide-task-dial .dial-mist-flow { transform-origin: 50% 65%; animation: dial-mist-drift 6s ease-in-out infinite alternate; }
+    #tide-task-dial .dial-mist-flow + .dial-mist-flow { animation: dial-mist-curl 5.2s ease-in-out infinite alternate; }
+    #tide-home[data-paused] .dial-mist-flow { animation-play-state: paused; }
+    @keyframes dial-mist-drift {
+      from { opacity: .63; transform: translate(-8px, 1px) scale(.94, .88) rotate(-3deg); }
+      to { opacity: .93; transform: translate(7px, -3px) scale(1.06, 1.13) rotate(3deg); }
+    }
+    @keyframes dial-mist-curl {
+      from { opacity: .9; transform: translate(9px, -1px) scale(.91, 1.12) rotate(5deg); }
+      to { opacity: .53; transform: translate(-9px, 2px) scale(1.13, .83) rotate(-6deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #tide-task-dial .dial-mist-flow, #tide-task-dial .dial-mist-flow + .dial-mist-flow { animation: none; }
+    }
+    @media (forced-colors: active) {
+      #tide-task-dial .dial-mist { visibility: hidden; }
+      #tide-task-dial .dial-tab[aria-selected="true"] .dial-name { text-decoration: underline; text-underline-offset: 4px; }
+    }
+    #tide-task-dial .dial-tab:focus-visible { outline: 1px solid #8795aa; outline-offset: -2px; }
+    #tide-task-stage { position: absolute; inset: var(--dial-end) 0 max(var(--tide-band), 76px); overflow: hidden; pointer-events: none; }
+    #tide-task-stage .dial-panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; }
+    #tide-task-stage .dial-panel[hidden] { display: none; }
+    #tide-task-stage .dial-kicker { color: #778399; font: 400 11px/16px -apple-system, 'PingFang SC', sans-serif; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+    #tide-task-stage .dial-title { margin: 0; color: #536079; font: 400 clamp(20px, 2vw, 27px)/1.45 -apple-system, 'PingFang SC', sans-serif; }
+    #tide-home[data-dial-task] #tide-outline { top: var(--dial-end); }
+    #tide-home[data-dial-task]:not([data-dial-task="notes"]) #tide-outline,
+    #tide-home:has(#tide-outline:not([hidden])) #dial-panel-notes { visibility: hidden; }
+    #tide-home .tide-notice[data-workspace] { top: var(--dial-end); z-index: 3; }
+    @media (max-width: 620px) {
+      #tide-task-dial .dial-tab { flex-basis: 86px; }
+    }
+    @media (max-height: 440px) { #tide-task-stage { bottom: 62px; } }
+  </style>
+  <!-- tide-home:styles:end -->
+</head>
+<body style="margin:0;background:#fff">
+  <!-- tide-home:body:start -->
+  <main id="tide-home" aria-label="潮汐首页">
+    <div class="tide-window-drag" aria-hidden="true"></div>
+    <header class="tide-header">
+      <button type="button" class="tide-mode" id="tide-switch" aria-label="切换到工作台">
+        <span class="tide-mode-orb" aria-hidden="true"></span>
+        <span class="tide-mode-label">工作台</span>
+      </button>
+    </header>
+    <nav id="tide-task-dial" aria-label="任务标签栏" hidden>
+      <svg class="dial-arc" viewBox="0 0 390 17" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="tide-dial-haze" x2="100%" y2="0%">
+            <stop stop-color="#777" stop-opacity="0"/><stop offset=".23" stop-color="#888" stop-opacity=".025"/>
+            <stop offset=".51" stop-color="#777" stop-opacity=".15"/><stop offset=".78" stop-color="#888" stop-opacity=".036"/>
+            <stop offset="1" stop-color="#777" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="tide-tab-mist" x2="100%" y2="0%">
+            <stop stop-color="#929292" stop-opacity="0"/><stop offset=".28" stop-color="#a3a3a3" stop-opacity=".27"/>
+            <stop offset=".61" stop-color="#979797" stop-opacity=".42"/><stop offset=".82" stop-color="#a7a7a7" stop-opacity=".20"/>
+            <stop offset="1" stop-color="#c0c0c0" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="tide-mist-reflection" x1="0%" y1="0%" x2="100%" y2="30%">
+            <stop stop-color="#fff" stop-opacity="0"/><stop offset=".43" stop-color="#fff" stop-opacity=".88"/>
+            <stop offset=".71" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="tide-dial-diffusion" x="-10%" y="-100%" width="120%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="11 2.1"/></filter>
+          <filter id="tide-mist-soft" x="-25%" y="-100%" width="150%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6 3.4"/></filter>
+          <filter id="tide-mist-wisp" x="-25%" y="-100%" width="150%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.8 1.8"/></filter>
+        </defs>
+        <path d="M5 2 Q192 17 385 1 Q192 23 5 2Z" fill="url(#tide-dial-haze)" filter="url(#tide-dial-diffusion)"/>
+        <path d="M54 6 Q182 19 341 7 Q190 24 54 6Z" fill="url(#tide-dial-haze)" filter="url(#tide-dial-diffusion)" opacity=".47"/>
+      </svg>
+      <div class="dial-tabs" role="tablist"></div>
+    </nav>
+    <section id="tide-task-stage"></section>
+    <form class="tide-composer" id="tide-composer" hidden>
+      <p role="status" id="tide-compose-status" class="tide-compose-status" hidden></p>
+      <ul class="tide-files" id="tide-files" aria-label="__TIDE_FILES__" hidden></ul>
+      <div class="tide-input-row">
+        <button type="button" class="tide-input-action" id="tide-pick-file" aria-label="__TIDE_ATTACH__" hidden>
+          <svg width="16" height="16" aria-hidden="true"><use href="#dsw-icon-paperclip-outline-medium"></use></svg>
+        </button>
+        <input type="text" id="tide-draft" aria-label="__TIDE_PROMPT__" placeholder="__TIDE_PROMPT__" aria-describedby="tide-compose-status" />
+        <button type="submit" class="tide-input-action" id="tide-send" aria-label="__TIDE_SEND__" disabled hidden>
+          <svg width="16" height="16" aria-hidden="true"><use href="#dsw-icon-send-outline-medium"></use></svg>
+        </button>
+      </div>
+    </form>
+    <div class="tide-atmosphere" aria-hidden="true">
+      <canvas id="tide-fluid" class="tide-fluid"></canvas>
+    </div>
+    <div class="tide-notice" id="tide-notice" hidden>
+      <span role="status">这里是动效预览。在 PC 客户端中点击此按钮，即可返回原来的应用页。</span>
+      <button type="button" id="tide-workspace-retry" hidden></button>
+    </div>
+  </main>
+  <button type="button" class="tide-mode" id="tide-return" aria-label="切换到潮汐首页" hidden>
+    <span class="tide-mode-orb" aria-hidden="true"></span>
+    <span class="tide-mode-label">潮汐</span>
+  </button>
+  <script>
+    (() => {
+      'use strict';
+      const home = document.getElementById('tide-home');
+      const switchButton = document.getElementById('tide-switch');
+      const returnButton = document.getElementById('tide-return');
+      const notice = document.getElementById('tide-notice');
+      const noticeText = notice.querySelector('[role="status"]');
+      const retry = document.getElementById('tide-workspace-retry');
+      const appRoot = document.getElementById('root');
+      const english = document.body.dataset.tideLocale === 'en';
+      const workspaceUnavailable = english ? 'The workspace is not ready yet.' : '工作台暂未就绪';
+      const retainInput = english
+        ? 'Your input is still here. Try the switch again shortly.' : '当前输入已保留，请稍后再点小球';
+      retry.textContent = english ? 'Reload page' : '重新加载';
+      let noticeTimer = 0;
+      let workspaceFocus = null;
+      if (appRoot) {
+        document.body.setAttribute('data-tide-home-active', '');
+        // CSS owns the landing lock; workspace dialogs retain their own inert ownership.
+        appRoot.inert = false;
+      }
+      function updateMotion() {
+        home.toggleAttribute('data-paused', home.hidden || document.hidden);
+      }
+      function focusWorkspace() {
+        if (appRoot.inert) {
+          document.querySelector('[data-document-portal] [data-desktop-onboarding] h1')?.focus({ preventScroll: true });
+          return;
+        }
+        if (workspaceFocus instanceof HTMLElement && workspaceFocus.isConnected) {
+          workspaceFocus.focus({ preventScroll: true });
+          return;
+        }
+        const target = appRoot.querySelector('textarea, input:not([type="hidden"]), button');
+        if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+        else {
+          const previous = appRoot.getAttribute('tabindex');
+          appRoot.tabIndex = -1;
+          appRoot.focus({ preventScroll: true });
+          if (previous === null) appRoot.removeAttribute('tabindex');
+          else appRoot.setAttribute('tabindex', previous);
+        }
+      }
+      function hasTideInput() {
+        return Boolean(document.getElementById('tide-draft')?.value || document.querySelector('#tide-files li'));
+      }
+      function showUnavailableWorkspace() {
+        const keepInput = hasTideInput();
+        notice.toggleAttribute('data-workspace', true);
+        noticeText.textContent = keepInput ? `${workspaceUnavailable} ${retainInput}` : workspaceUnavailable;
+        retry.hidden = keepInput;
+        notice.hidden = false;
+      }
+      function workspaceAvailable() {
+        return Boolean(appRoot?.firstElementChild || document.querySelector('[data-document-portal] [data-desktop-onboarding]'));
+      }
+      retry.addEventListener('click', () => {
+        if (workspaceAvailable()) { switchButton.click(); return; }
+        if (hasTideInput()) { showUnavailableWorkspace(); switchButton.focus({ preventScroll: true }); return; }
+        window.location.reload();
+      });
+      switchButton.addEventListener('click', event => {
+        if (!appRoot) {
+          notice.hidden = false;
+          clearTimeout(noticeTimer);
+          noticeTimer = setTimeout(() => { notice.hidden = true; }, 4500);
+          return;
+        }
+        // A plugin startup or reload failure can unmount the entire workspace.
+        // Do not reveal an empty window or run the voice shutdown listeners in that case.
+        if (!workspaceAvailable()) {
+          event.stopImmediatePropagation();
+          showUnavailableWorkspace();
+          return;
+        }
+        notice.hidden = true;
+        home.hidden = true;
+        home.inert = true;
+        document.body.removeAttribute('data-tide-home-active');
+        returnButton.hidden = false;
+        updateMotion();
+        focusWorkspace();
+      });
+      returnButton.addEventListener('pointerdown', () => {
+        // Capture before a pointer press transfers focus from the workspace to this control.
+        workspaceFocus = document.activeElement;
+      });
+      returnButton.addEventListener('click', () => {
+        if (!appRoot) return;
+        returnButton.hidden = true;
+        home.hidden = false;
+        home.inert = false;
+        document.body.setAttribute('data-tide-home-active', '');
+        updateMotion();
+        switchButton.focus({ preventScroll: true });
+      });
+      document.addEventListener('visibilitychange', updateMotion);
+      window.addEventListener('pagehide', () => {
+        clearTimeout(noticeTimer);
+        document.removeEventListener('visibilitychange', updateMotion);
+      }, { once: true });
+      updateMotion();
+    })();
+  </script>
+  <script>
+    (() => {
+      'use strict';
+      const home = document.getElementById('tide-home');
+      const form = document.getElementById('tide-composer');
+      const field = document.getElementById('tide-draft');
+      const list = document.getElementById('tide-files');
+      const status = document.getElementById('tide-compose-status');
+      const attach = document.getElementById('tide-pick-file');
+      const send = document.getElementById('tide-send');
+      const picker = window.__DSH_TIDE_ITEMS_PICKER__;
+      const root = document.getElementById('root');
+      if (!root) return;
+      const en = document.body.dataset.tideLocale !== 'zh';
+      const copy = en ? {
+        remove: 'Remove', unnamed: 'File', missing: 'No local item found. Drag it from Finder.',
+        unavailable: 'Open a conversation in the workspace, then return here to continue. Your draft is kept.',
+        busy: 'This conversation is not ready. Your input is kept.',
+        review: 'The workspace has an existing draft or sending is unavailable. Open the workspace to review; your input is kept.',
+        pickFailed: 'Could not select a folder. You can also drop it from Finder.',
+      } : {
+        remove: '移除', unnamed: '文件', missing: '没有取得本地项目，请从访达重新拖入',
+        unavailable: '请先在工作台打开一个会话，再返回这里继续。草稿已保留',
+        busy: '当前会话暂不能接收输入，内容已保留',
+        review: '工作台已有草稿或暂不能发送，请前往工作台检查。当前输入已保留',
+        pickFailed: '未能选择文件夹，也可以从访达拖入',
+      };
+      const items = [];
+      const filenameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+      const filenamePreviewLength = 8;
+      let composing = false;
+      let picking = false;
+      function canDrop() {
+        return !home.hidden && document.getElementById('tide-voice-panel')?.hidden !== false
+          && document.getElementById('tide-gesture-panel')?.hidden !== false;
+      }
+      function syncActions(focus = document.activeElement) {
+        const expanded = picking || form.contains(focus);
+        form.toggleAttribute('data-expanded', expanded);
+        attach.hidden = send.hidden = !expanded;
+        attach.disabled = picking || !picker;
+        send.disabled = picking || (!field.value.trim() && !items.length);
+      }
+      function report(message = '') {
+        status.hidden = !message;
+        status.textContent = message;
+        document.dispatchEvent(new CustomEvent('tide:orb-state', { detail: { source: 'composer', phase: message ? 'wait' : 'idle', message } }));
+      }
+      const clearComposerNotice = () => report();
+      document.addEventListener('tide:recording-start', clearComposerNotice);
+      window.addEventListener('pagehide', () => document.removeEventListener('tide:recording-start', clearComposerNotice), { once: true });
+      function renderItems() {
+        list.replaceChildren();
+        items.forEach(({ file, directory, path }, index) => {
+          const row = document.createElement('li');
+          const label = document.createElement('span');
+          const remove = document.createElement('button');
+          const name = path?.split(/[\\/]/u).filter(Boolean).at(-1) || file?.name || path || copy.unnamed;
+          const directorySuffix = directory && !name.endsWith('/') ? '/' : '';
+          const fullName = `${name}${directorySuffix}`;
+          const characters = Array.from(filenameSegments.segment(name), ({ segment }) => segment);
+          label.textContent = characters.length > filenamePreviewLength
+            ? `${characters.slice(0, filenamePreviewLength).join('')}…${directorySuffix}` : fullName;
+          label.title = fullName;
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', `${copy.remove} ${fullName}`);
+          remove.addEventListener('click', () => {
+            items.splice(index, 1);
+            renderItems();
+            (list.querySelectorAll('button')[Math.min(index, items.length - 1)] ?? field).focus();
+          });
+          row.append(label, remove);
+          list.append(row);
+        });
+        list.hidden = items.length === 0;
+        syncActions();
+      }
+      form.hidden = false;
+      syncActions();
+      form.addEventListener('focusin', event => syncActions(event.target));
+      form.addEventListener('focusout', event => syncActions(event.relatedTarget));
+      field.addEventListener('click', () => syncActions(field));
+      const clearDrag = () => form.removeAttribute('data-drop');
+      window.addEventListener('blur', clearDrag);
+      document.getElementById('tide-switch').addEventListener('click', () => {
+        if (home.hidden) { clearDrag(); syncActions(null); }
+      });
+      for (const button of [attach, send]) button.addEventListener('mousedown', event => event.preventDefault());
+      attach.addEventListener('click', async () => {
+        if (!picker || picking || home.hidden) return;
+        picking = true;
+        syncActions();
+        try {
+          const selected = await picker.pick();
+          if (!home.hidden && selected.length > 0) {
+            for (const item of selected) {
+              if (!items.some(existing => existing.path === item.path)) items.push(item);
+            }
+            report();
+            renderItems();
+          }
+        } catch (error) {
+          if (!home.hidden) report(copy.pickFailed);
+        } finally {
+          picking = false;
+          if (!home.hidden) field.focus({ preventScroll: true });
+          syncActions();
+        }
+      });
+      if (typeof ResizeObserver === 'function') {
+        const size = new ResizeObserver(() => {
+          if (!home.hidden) document.body.style.setProperty('--tide-input-clearance', `${form.offsetHeight + 12}px`);
+        });
+        size.observe(form);
+        window.addEventListener('pagehide', () => size.disconnect(), { once: true });
+      }
+      field.addEventListener('input', () => { report(); syncActions(); });
+      field.addEventListener('compositionstart', () => { composing = true; });
+      field.addEventListener('compositionend', () => { composing = false; });
+      field.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        if (event.isComposing || composing || event.keyCode === 229) return;
+        event.preventDefault();
+        if (!event.repeat && !event.shiftKey) form.requestSubmit();
+      });
+      for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+        document.addEventListener(type, event => {
+          const transfer = event.dataTransfer;
+          if (home.hidden || !transfer) return;
+          const entries = Array.from(transfer.items ?? []).filter(item => item.kind === 'file');
+          const files = Array.from(transfer.files ?? []);
+          if (!Array.from(transfer.types ?? []).includes('Files') && !entries.length && !files.length) return;
+          // The hidden workspace also listens for file drags on document.
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (!canDrop()) {
+            form.removeAttribute('data-drop');
+            if (type === 'dragover') transfer.dropEffect = 'none';
+            return;
+          }
+          if (type === 'dragenter' || type === 'dragover') {
+            transfer.dropEffect = 'copy';
+            form.setAttribute('data-drop', '');
+          } else if (type === 'dragleave') {
+            if (!event.relatedTarget || event.clientX <= 0 || event.clientY <= 0
+              || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight) form.removeAttribute('data-drop');
+          } else {
+            form.removeAttribute('data-drop');
+            const incoming = files.length
+              ? files.map((file, index) => ({ file, directory: entries[index]?.webkitGetAsEntry?.()?.isDirectory === true }))
+              : entries.flatMap(item => {
+                const file = item.getAsFile?.();
+                return file ? [{ file, directory: item.webkitGetAsEntry?.()?.isDirectory === true }] : [];
+              });
+            field.focus({ preventScroll: true });
+            if (!incoming.length) report(copy.missing);
+            else { items.push(...incoming); report(); renderItems(); }
+            syncActions(field);
+          }
+        }, true);
+      }
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (home.hidden || composing || picking || (!field.value.trim() && !items.length)) return;
+        const card = root.querySelector('[data-tide-draft-target]');
+        if (!card || root.inert) { report(copy.unavailable); return; }
+        const dropped = items.filter(item => item.file);
+        let result = false;
+        card.dispatchEvent(new CustomEvent('dsh:tide-draft', { detail: {
+          text: field.value.trim() ? field.value : '', files: dropped.map(item => item.file),
+          directories: new Set(dropped.filter(item => item.directory).map(item => item.file)),
+          pickedItems: items.filter(item => item.path).map(({ path, directory }) => ({ path, directory })), send: event.submitter === send,
+          respond: value => { result = value; },
+        } }));
+        if (result !== null) { report(result === 'tide:review-first' ? copy.review : result || copy.busy); return; }
+        field.value = '';
+        items.length = 0;
+        report();
+        renderItems();
+        document.getElementById('tide-switch').click();
+        card.querySelector('[data-composer-input]')?.focus({ preventScroll: true });
+      });
+    })();
+  </script>
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('tide-fluid');
+      const home = document.getElementById('tide-home');
+      const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+      if (!gl) return;
+      const vertexSource = `attribute vec2 position;
+        void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
+      const fragmentSource = `precision highp float;
+        uniform vec2 resolution;
+        uniform float time;
+        uniform float recording;
+        uniform float voice;
+        float hash(vec3 p) {
+          p = fract(p * .1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        float noise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x),
+                         mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                         mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        float fbm(vec3 p) {
+          float value = 0.0, amplitude = .5;
+          for (int i = 0; i < 5; i++) {
+            value += amplitude * noise(p);
+            p = p * 2.02 + vec3(7.1, 1.7, 3.4);
+            amplitude *= .5;
+          }
+          return value;
+        }
+        void main() {
+          vec2 uv = gl_FragCoord.xy / resolution;
+          float aspect = min(resolution.x / resolution.y * .56, 4.0);
+          float t = time * .19;
+          float centerX = .50 + .045 * sin(time * .16);
+          float bank = 1.0 - smoothstep(.04, .52, abs(uv.x - centerX));
+          float strength = recording * (.72 + .28 * voice);
+
+          // Slow irregular advection, rather than a train of equal-spaced crests.
+          vec3 p = vec3(uv.x * aspect * 1.35, uv.y * 1.70 - t * .52, t * .29);
+          vec2 warp = vec2(fbm(p), fbm(p + vec3(3.8, 1.9, -t * .12)));
+          vec3 fluid = p + vec3((warp - .5) * (1.35 + strength * .45), 0.0);
+          float n = fbm(fluid);
+          float detail = fbm(fluid * 2.0 + vec3(1.4, .6, -t * .18));
+          float drift = noise(vec3(uv.x * 3.8, t * .78, .68));
+          float lift = (.39 + .61 * bank) * (recording * (.075 + .16 * drift) + voice * .15);
+          float baseCrest = .25 + .31 * bank + (n - .5) * .19 + .018 * sin(time * .54 + uv.x * 6.0);
+          // Pull the resting blue band down without thinning the recording state.
+          float idleTrim = (1.0 - recording) * (.11 + .08 * bank);
+          float crest = clamp(baseCrest - idleTrim + lift, .13, .89);
+
+          // Blue is the resting mass, with pigment concentrated near its crest.
+          float depth = (uv.y - crest + .17) * 5.6;
+          float crown = exp(-depth * depth);
+          vec3 blue = mix(vec3(.45, .62, .94), vec3(.18, .36, .80), .70 * crown);
+          blue += (n - .50) * .16;
+          // Local veils rise out of the lower blue, not a full-width white front.
+          float rise = -.14 + recording * (.28 + .12 * bank + .12 * voice);
+          float bend = (warp.x - .5) * .20 + (n - .5) * .22;
+          float y = (uv.y - rise - bend) / (.17 + .06 * strength);
+          float a = (uv.x - .40 - (warp.y - .5) * .19) / .19;
+          float b = (uv.x - .66 - (warp.x - .5) * .22) / .13;
+          float mist = exp(-a * a - y * y) + .53 * exp(-b * b - (y + .64) * (y + .64));
+          float diffusion = smoothstep(.22, .71, .58 * n + .42 * detail);
+          float wisps = .035 * smoothstep(.48, .66, detail);
+          vec3 pearl = vec3(.91, .94, .995);
+          vec3 color = mix(blue, pearl, wisps + strength * (.20 + .23 * diffusion) * mist);
+          float feather = 1.0 - smoothstep(crest - .18, crest + .10, uv.y);
+          gl_FragColor = vec4(color, feather * (.72 + .15 * bank));
+        }`;
+      function compile(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.warn('Tide fluid shader could not compile', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+      const vertex = compile(gl.VERTEX_SHADER, vertexSource);
+      const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+      if (!vertex || !fragment) return;
+      const program = gl.createProgram();
+      gl.attachShader(program, vertex);
+      gl.attachShader(program, fragment);
+      gl.linkProgram(program);
+      gl.deleteShader(vertex);
+      gl.deleteShader(fragment);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.warn('Tide fluid renderer could not link', gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        return;
+      }
+      gl.useProgram(program);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      const position = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+      const size = gl.getUniformLocation(program, 'resolution');
+      const clock = gl.getUniformLocation(program, 'time');
+      const capture = gl.getUniformLocation(program, 'recording');
+      const loudness = gl.getUniformLocation(program, 'voice');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let animation = 0, previous = 0, elapsed = 4, lastPaint = 0, disposed = false;
+      let recording = false, presence = 0, voice = 0, targetVoice = 0, lastAudio = -Infinity;
+      function setRecording(active) {
+        recording = active;
+        targetVoice = 0;
+        lastAudio = -Infinity;
+        if (reduced.matches) {
+          presence = Number(active);
+          voice = 0;
+          if (!disposed && !home.hidden && !document.hidden) paint();
+        }
+      }
+      const start = () => setRecording(true);
+      const stop = () => setRecording(false);
+      function measure(event) {
+        if (!recording || disposed || reduced.matches || home.hidden || document.hidden) return;
+        const samples = event.detail?.samples;
+        if (!samples?.length) return;
+        let energy = 0;
+        for (let i = 0; i < samples.length; i++) energy += samples[i] * samples[i];
+        const rms = Math.sqrt(energy / samples.length);
+        if (!Number.isFinite(rms)) return;
+        // Only retain a scalar level; ignore the noise floor and compress louder speech.
+        targetVoice = Math.min(1, Math.log1p(26 * Math.max(0, rms - .006)) / 1.7);
+        lastAudio = performance.now();
+      }
+      function paint() {
+        gl.uniform2f(size, canvas.width, canvas.height);
+        gl.uniform1f(clock, elapsed);
+        gl.uniform1f(capture, presence);
+        gl.uniform1f(loudness, voice);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+      function resize() {
+        const bounds = canvas.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        const scale = Math.min(window.devicePixelRatio || 1, 1.25, 1400 / bounds.width);
+        canvas.width = Math.round(bounds.width * scale);
+        canvas.height = Math.round(bounds.height * scale);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        paint();
+      }
+      function animate(now) {
+        animation = 0;
+        if (disposed || home.hidden || document.hidden || reduced.matches) return;
+        const dt = previous ? Math.min(now - previous, 80) / 1000 : 0;
+        // Let the leading edge travel through the band rather than flashing white.
+        presence += (Number(recording) - presence) * (1 - Math.exp(-dt * (recording ? 3.8 : 3.1)));
+        const target = recording && now - lastAudio < 180 ? targetVoice : 0;
+        voice += (target - voice) * (1 - Math.exp(-dt * (target > voice ? 15 : 5)));
+        elapsed += dt * (1 + 1.35 * presence + 1.7 * voice);
+        previous = now;
+        if (now - lastPaint >= 32) { paint(); lastPaint = now; }
+        animation = requestAnimationFrame(animate);
+      }
+      function update() {
+        cancelAnimationFrame(animation);
+        previous = 0;
+        if (reduced.matches || home.hidden || document.hidden) {
+          presence = Number(recording);
+          voice = targetVoice = 0;
+          lastAudio = -Infinity;
+        }
+        if (disposed || home.hidden || document.hidden) return;
+        resize();
+        if (!reduced.matches) animation = requestAnimationFrame(animate);
+      }
+      const recordingEvents = [['tide:recording-start', start], ['tide:recording-audio', measure],
+        ['tide:recording-stop', stop], ['tide:recording-discard', stop]];
+      for (const [type, listener] of recordingEvents) document.addEventListener(type, listener);
+      const observer = new MutationObserver(update);
+      observer.observe(home, { attributes: true, attributeFilter: ['hidden'] });
+      window.addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', update);
+      reduced.addEventListener('change', update);
+      canvas.addEventListener('webglcontextlost', () => {
+        cancelAnimationFrame(animation);
+        disposed = true;
+      });
+      window.addEventListener('pagehide', () => {
+        disposed = true;
+        cancelAnimationFrame(animation);
+        observer.disconnect();
+        for (const [type, listener] of recordingEvents) document.removeEventListener(type, listener);
+        window.removeEventListener('resize', resize);
+        document.removeEventListener('visibilitychange', update);
+        reduced.removeEventListener('change', update);
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+      }, { once: true });
+      update();
+    })();
+  </script>
+  <script>
+    (() => {
+      const home = document.getElementById('tide-home');
+      const dial = document.getElementById('tide-task-dial');
+      const tabs = dial.querySelector('.dial-tabs');
+      const stage = document.getElementById('tide-task-stage');
+      const en = document.body.dataset.tideLocale === 'en';
+      // Stable ids keep task content independent of the order of the labels.
+      const samples = [
+        ['notes', '对话整理', 'Conversation notes'],
+        ['research', '竞品调研', 'Product research'],
+        ['edit', '短片剪辑', 'Video edit'],
+        ['review', '数据复盘', 'Data review'],
+        ['ideas', '灵感收集', 'Idea collection'],
+        ['plan', '方案草稿', 'Plan draft'],
+        ['slides', '汇报提纲', 'Presentation outline'],
+      ];
+      const count = samples.length;
+      const wrap = n => ((n % count) + count) % count;
+      const offset = (i, p) => wrap(i - p + count / 2) - count / 2;
+      const name = en ? 'Task tabs' : '任务标签栏';
+      dial.setAttribute('aria-label', name); tabs.setAttribute('aria-label', name);
+      const entries = samples.map(([id, zh, english], i) => {
+        const title = en ? english : zh;
+        const tab = document.createElement('button');
+        tab.type = 'button'; tab.className = 'dial-tab'; tab.id = 'dial-tab-' + id;
+        tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', 'dial-panel-' + id);
+        const label = document.createElement('span'); label.className = 'dial-name'; label.textContent = title;
+        // This decorative layer is only painted for the selected tab.
+        tab.innerHTML = `<svg class="dial-mist" viewBox="0 0 148 41" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g class="dial-mist-flow"><path d="M11 30 C24 31 27 25 39 24 C50 23 55 30 68 24 C79 20 85 13 98 18 C107 21 107 24 119 22 C128 20 132 22 137 25 C127 24 124 30 113 30 C101 30 98 26 89 30 C77 35 66 33 56 31 C43 28 34 34 24 33 Z" fill="url(#tide-tab-mist)" filter="url(#tide-mist-soft)"/></g>
+          <g class="dial-mist-flow">
+            <path d="M17 33 C36 37 40 27 57 27 C72 27 77 31 91 27 C106 22 120 25 131 29 C113 26 113 34 95 35 C77 35 69 31 57 33 C42 35 31 39 17 33Z" fill="url(#tide-tab-mist)" opacity=".54" filter="url(#tide-mist-wisp)"/>
+            <path d="M22 30 C43 26 54 30 69 25 C80 21 89 19 101 22 C114 25 121 23 131 24 C115 28 109 29 98 26 C87 23 77 31 66 31 C48 30 40 31 22 30Z" fill="url(#tide-mist-reflection)" filter="url(#tide-mist-wisp)"/>
+          </g>
+        </svg>`;
+        tab.append(label); tabs.append(tab);
+        const panel = document.createElement('div'); panel.className = 'dial-panel'; panel.id = 'dial-panel-' + id;
+        panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', tab.id);
+        const kicker = document.createElement('span'), heading = document.createElement('h2');
+        kicker.className = 'dial-kicker'; kicker.textContent = en ? 'Sample task' : '示例任务';
+        heading.className = 'dial-title'; heading.textContent = title; panel.append(kicker, heading); stage.append(panel);
+        tab.addEventListener('click', () => { if (performance.now() >= skipClickUntil) choose(target + offset(i, target)); });
+        return { id, tab, panel };
+      });
+      let position = 0, target = 0, raf = 0, drag = null, skipClickUntil = 0, wheelAt = -Infinity, wheelSum = 0, wheelUsed = false;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+      function paint() {
+        entries.forEach(({ panel }, i) => {
+          const d = offset(i, position), a = Math.abs(d);
+          panel.hidden = a >= 1;
+          if (!panel.hidden) {
+            panel.style.opacity = String(1 - a);
+            panel.style.transform = `translateX(${d * 80}px)`;
+          }
+        });
+      }
+      function revealTab(animate = false) {
+        const tab = entries[wrap(target)].tab;
+        const left = tab.offsetLeft - 3, right = tab.offsetLeft + tab.offsetWidth + 3;
+        const visibleLeft = tabs.scrollLeft, visibleRight = visibleLeft + tabs.clientWidth;
+        if (left >= visibleLeft && right <= visibleRight) return;
+        const next = left < visibleLeft ? left : right - tabs.clientWidth;
+        if (animate && !reduced?.matches && tabs.scrollTo) tabs.scrollTo({ left: next, behavior: 'smooth' });
+        else tabs.scrollLeft = next;
+      }
+      function select() {
+        const selected = wrap(target); home.dataset.dialTask = entries[selected].id;
+        entries.forEach(({ tab, panel }, i) => {
+          tab.tabIndex = i === selected ? 0 : -1;
+          tab.setAttribute('aria-selected', String(i === selected)); panel.setAttribute('aria-hidden', String(i !== selected));
+        });
+      }
+      function choose(next, focus = false) {
+        cancelAnimationFrame(raf); target = Math.round(next); select(); revealTab(true);
+        if (focus) entries[wrap(target)].tab.focus({ preventScroll: true });
+        const start = performance.now(), from = position;
+        if (reduced?.matches || Math.abs(target - from) < .001) { position = target; paint(); return; }
+        function tick(time) {
+          const t = Math.min(1, Math.max(0, (time - start) / 380));
+          position = from + (target - from) * (1 - (1 - t) ** 3); paint();
+          if (t < 1) raf = requestAnimationFrame(tick);
+        }
+        raf = requestAnimationFrame(tick);
+      }
+      function free() {
+        const voice = document.getElementById('tide-voice-panel');
+        return !home.hidden && !document.hidden && (!voice || !!voice.closest('[hidden]')) &&
+          !document.querySelector('#tide-gesture-panel[open]') &&
+          !Array.from(document.querySelectorAll('dialog[open]:not(#tide-gesture-panel), [role="dialog"]')).some(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+      }
+      function step(direction) { if (free() && !drag) choose(target + direction, tabs.contains(document.activeElement)); }
+      dial.addEventListener('keydown', e => {
+        if (!free() || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (direction) { e.preventDefault(); choose(target + direction, true); }
+      });
+      dial.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || drag || !free()) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: position, target, moved: false };
+      });
+      dial.addEventListener('pointermove', e => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.moved) {
+          if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+          if (Math.abs(dx) < 5) return;
+          cancelAnimationFrame(raf); drag.moved = true; dial.dataset.dragging = ''; dial.setPointerCapture?.(e.pointerId);
+        }
+        position = drag.from - Math.max(-1, Math.min(1, dx / Math.max(72, dial.clientWidth * .26))); paint();
+      });
+      function end(e, cancel = false) {
+        if (!drag || drag.id !== e.pointerId) return;
+        const prev = drag; drag = null; delete dial.dataset.dragging;
+        if (!prev.moved) return;
+        skipClickUntil = performance.now() + 180;
+        const dx = e.clientX - prev.x;
+        choose(prev.target + (!cancel && Math.abs(dx) > Math.max(24, dial.clientWidth * .075) ? -Math.sign(dx) : 0));
+      }
+      window.addEventListener('pointerup', e => end(e)); window.addEventListener('pointercancel', e => end(e, true));
+      window.addEventListener('blur', () => { if (drag) { drag = null; delete dial.dataset.dragging; choose(target); } });
+      dial.addEventListener('wheel', e => {
+        if (!free() || e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
+        e.preventDefault(); const now = performance.now();
+        if (now - wheelAt > 170) { wheelSum = 0; wheelUsed = false; }
+        wheelAt = now; wheelSum += e.deltaX * (e.deltaMode === 1 ? 16 : 1);
+        if (!wheelUsed && Math.abs(wheelSum) >= 35) { wheelUsed = true; step(Math.sign(wheelSum)); }
+      }, { passive: false });
+      document.addEventListener('tide:task-swipe', e => { if (e.detail === 1 || e.detail === -1) step(e.detail); });
+      document.addEventListener('tide:recording-start', () => { if (!home.hidden) choose(target + offset(0, target)); });
+      window.addEventListener('resize', () => revealTab());
+      new MutationObserver(() => { if (!home.hidden) revealTab(); }).observe(home, { attributes: true, attributeFilter: ['hidden'] });
+      dial.hidden = false; select(); revealTab(); paint();
+    })();
+  </script>
+  <!-- tide-home:body:end -->
+</body>
+</html>
