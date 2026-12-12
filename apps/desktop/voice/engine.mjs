@@ -68,7 +68,8 @@ export class WakeEngine {
   constructor(models, privateDirectory, config = {}) {
     this.directory = join(models, 'sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20')
     this.privateDirectory = privateDirectory
-    this.threshold = config.speakerThreshold ?? 0.65
+    this.threshold = config.speakerThreshold ?? 0.50
+    this.enrollmentThreshold = Math.max(0.65, this.threshold)
     this.deadlineMs = config.verificationDeadlineMs ?? 500
     this.vad = new Vad({ sileroVad: { model: join(models, 'wake-vad.onnx'), threshold: 0.5,
       minSilenceDuration: 0.3, minSpeechDuration: 0.1, maxSpeechDuration: 10, windowSize: 512 },
@@ -219,7 +220,7 @@ export class WakeEngine {
     const { samples: voice } = this.locate(samples)
     const started = performance.now()
     const embedding = this.embed(voice)
-    if (previous.length && Math.max(...previous.map(v => similarity(embedding, v))) < this.threshold) throw new Error('enrollment_mismatch')
+    if (previous.length && Math.max(...previous.map(v => similarity(embedding, v))) < this.enrollmentThreshold) throw new Error('enrollment_mismatch')
     return { embedding, inferenceMs: performance.now() - started, speechSeconds: voice.length / RATE }
   }
   feed(samples, profile) {

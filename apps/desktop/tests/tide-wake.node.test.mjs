@@ -104,6 +104,24 @@ test('Chinese wake localizes the same recent phrase after idle and refuses an un
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
 
+test('wake accepts 0.50 while enrollment still requires 0.65', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tide-threshold-'))
+  try {
+    const engine = new WakeEngine(models, directory)
+    engine.configure('LIGHT UP')
+    engine.locate = samples => ({ samples, recordingStart: 0, begin: 0, end: samples.length })
+    engine.embed = () => [1, 0]
+    engine.ring.append(english.samples)
+    const profile = score => [score, Math.sqrt(1 - score * score)]
+    for (const [score, expected] of [[0.49, 'rejected'], [0.50, 'accepted'], [0.64, 'accepted']]) {
+      engine.pendingCandidate = { detectedAt: 0, attempts: 0 }
+      assert.equal(engine.verifyCandidate(profile(score)).kind, expected)
+    }
+    assert.throws(() => engine.enroll(english.samples, [profile(0.64)]), /enrollment_mismatch/)
+    assert.doesNotThrow(() => engine.enroll(english.samples, [profile(0.65)]))
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
 test('candidate localization retries missing tail once but never retries a speaker rejection',async()=>{
   const directory=await mkdtemp(join(tmpdir(),'tide-tail-'))
   try{

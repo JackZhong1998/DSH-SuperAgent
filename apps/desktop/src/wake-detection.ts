@@ -34,7 +34,7 @@ export async function installLocalWake(
   return module.installWakeDetection({ ipcMain, appRoot,
     privateDirectory: join(app.getPath('userData'), 'voice-wake'),
     config: {
-      speakerThreshold: numberSetting('DSH_WAKE_SPEAKER_THRESHOLD', 0.65, 0.4, 0.95),
+      speakerThreshold: numberSetting('DSH_WAKE_SPEAKER_THRESHOLD', 0.50, 0.4, 0.95),
       verificationDeadlineMs: numberSetting('DSH_WAKE_VERIFY_DEADLINE_MS', 500, 100, 1000),
     }, assertSender, onWake })
 }
