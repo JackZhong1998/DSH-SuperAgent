@@ -243,8 +243,10 @@ export class TideWakeController {
     try{
       if(this.stopping)await this.stopping
       if(intent!==this.intent)return
+      // A manual recording only needs to stop an active detector. Idle wake models may be unavailable.
+      const wasListening=this.mode==='listening'
       this.mode='idle';this.queue=[];this.frame=[];this.revision++
-      if(this.bridge)await this.control('disable')
+      if(wasListening)await this.control('disable')
       if(intent!==this.intent)return
       await this.microphone()
       if(intent!==this.intent){await this.releaseMicrophone();return}

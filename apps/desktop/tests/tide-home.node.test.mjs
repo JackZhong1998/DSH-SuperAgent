@@ -117,7 +117,7 @@ test('repeated bidirectional switching preserves the same root, draft, controls 
       assert.equal(page.home.hidden, false)
       assert.equal(page.back.hidden, true)
       assert.equal(page.home.hasAttribute('data-paused'), false)
-      assert.equal(page.document.activeElement, page.enter)
+      assert.equal(page.document.activeElement, page.home)
       page.enter.click()
       assert.equal(page.document.activeElement, textarea)
       assert.equal(page.root, root)

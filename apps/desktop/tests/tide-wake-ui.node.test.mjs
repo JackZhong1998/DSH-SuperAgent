@@ -5,13 +5,14 @@ import { TideWakeController } from '../renderer/tide-wake.js'
 import { CaptureRing } from '../renderer/tide-audio.js'
 import { GestureController } from '../renderer/gesture/controller.js'
 
-function fixture(registered=false, withSheet=false) {
+function fixture(registered=false, withSheet=false, workerError) {
   const dom=new JSDOM('<html lang="zh"><body><div id="tide-home"></div><button id="tide-switch"></button></body></html>',{pretendToBeVisual:true})
   const saved={ready:true,registered,phrase:registered?'你好小杰':'',samples:0,revision:0}
   const calls=[]
   const bridge={
     async control(method,payload){
       calls.push({method,payload})
+      if(workerError)throw workerError
       if(method==='sampleAudio')return {complete:payload.samples.every(v=>v===0),speech:true}
       saved.revision++
       if(method==='begin'){saved.samples=0;saved.phrase=payload.phrase}
@@ -269,6 +270,22 @@ test('launch automatically listens and completed processing rearms the next wake
     assert.equal(calls.filter(v=>v.method==='enable').length,2)
   }finally{await c.shutdown();dom.window.close()}
 })
+test('double Space records when the local wake worker failed to initialize',async()=>{
+  const {dom,controller:c,calls}=fixture(false,false,new Error('models_missing'))
+  try{
+    await c.ready
+    assert.ok(c.failure)
+    const {document,KeyboardEvent}=dom.window
+    for(const type of ['keydown','keyup','keydown','keyup']){
+      document.body.dispatchEvent(new KeyboardEvent(type,{code:'Space',key:' ',bubbles:true}))
+    }
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(c.mode,'recording')
+    assert.equal(c.recordingSource,'keyboard')
+    assert.equal(calls.some(call=>call.method==='disable'),false)
+  }finally{await c.shutdown();dom.window.close()}
+})
+
 test('Space double press starts one recording without requiring a wake profile',async()=>{
   const {dom,controller:c}=fixture()
   try{

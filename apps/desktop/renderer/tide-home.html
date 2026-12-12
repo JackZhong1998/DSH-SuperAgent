@@ -375,7 +375,7 @@
 </head>
 <body style="margin:0;background:#fff">
   <!-- tide-home:body:start -->
-  <main id="tide-home" aria-label="潮汐首页">
+  <main id="tide-home" tabindex="-1" aria-label="潮汐首页">
     <div class="tide-window-drag" aria-hidden="true"></div>
     <header class="tide-header">
       <button type="button" class="tide-mode" id="tide-switch" aria-label="切换到工作台">
@@ -530,7 +530,7 @@
         home.inert = false;
         document.body.setAttribute('data-tide-home-active', '');
         updateMotion();
-        switchButton.focus({ preventScroll: true });
+        home.focus({ preventScroll: true });
       });
       document.addEventListener('visibilitychange', updateMotion);
       window.addEventListener('pagehide', () => {
