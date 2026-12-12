@@ -32,7 +32,7 @@ function fixture(registered=false, withSheet=false, workerError) {
 test('voice diagnostics backs out one level and closing the sheet restores the gear and the home draft',async()=>{
   const {dom,controller:c,gesture:g}=fixture(true,true)
   const doc=dom.window.document, home=doc.getElementById('tide-home')
-  home.innerHTML='<input value="my draft">'
+  home.insertAdjacentHTML('afterbegin','<input value="my draft">')
   const tick=()=>new Promise(r=>setImmediate(r))
   try{
     await c.ready;g.button.click();g.voiceButton.click();await tick()

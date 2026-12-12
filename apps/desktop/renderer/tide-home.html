@@ -233,15 +233,34 @@
     #tide-switch:focus-visible .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
     #tide-return {
       position: fixed;
-      left: 76px;
-      bottom: 24px;
+      top: 10px;
+      left: 140px;
+      transform: translateX(-50%);
       z-index: 110;
       min-width: 82px;
-      height: 36px;
+      height: 30px;
       gap: 7px;
       background: light-dark(rgba(246,248,252,.52), rgba(66,72,87,.48));
       box-shadow: inset 0 1px 1px light-dark(#ffffffd9, #ffffff12), 0 3px 18px rgba(97,115,147,.045);
       color: var(--dsw-alias-label-primary, #505e75);
+    }
+    /* Follow the resizable macOS sidebar without moving the switch into the inert workspace. */
+    [data-platform="darwin"] [data-window-drag]:has([data-sidebar-toggle]) {
+      anchor-name: --tide-sidebar-header;
+    }
+    [data-platform="darwin"] #tide-return {
+      left: max(128px, anchor(--tide-sidebar-header center, 140px));
+    }
+    [data-platform="darwin"] body:has([data-sidebar-collapsed]) #tide-return {
+      left: 172px;
+      min-width: 30px;
+      padding: 0 7px;
+    }
+    [data-platform="darwin"] body:has([data-sidebar-collapsed]) #tide-return .tide-mode-label {
+      display: none;
+    }
+    [data-windows-titlebar] #tide-return {
+      top: calc((var(--dsh-windows-titlebar-height, 40px) - 30px) / 2);
     }
     #tide-return .tide-mode-orb { width: 16px; height: 16px; }
     @media (hover: hover) {
@@ -306,7 +325,6 @@
     body[data-tide-home-active] > [data-document-portal] { display: none !important; }
     @media (max-width: 600px) {
       #tide-home .tide-header { left: 20px; right: 20px; }
-      #tide-return { left: 20px; bottom: 72px; }
     }
   </style>
   <!-- tide-home:styles:end -->
@@ -423,6 +441,7 @@
           return;
         }
         notice.hidden = true;
+        document.dispatchEvent(new CustomEvent('tide:settings-hide'));
         home.hidden = true;
         home.inert = true;
         document.body.removeAttribute('data-tide-home-active');

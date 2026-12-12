@@ -49,7 +49,7 @@ export class SettingsSheet {
     this.onHide = () => { this.hide() }
     document.addEventListener('tide:settings-page', this.showPage); document.addEventListener('tide:settings-hide', this.onHide)
     this.setRow('voice', t.unavailable, true); this.setRow('orb', t.unavailable, true)
-    document.body.append(this.host)
+    document.getElementById('tide-home').append(this.host)
   }
   setRow(key, value, disabled = false) {
     const row = this.panel.querySelector(`[data-go="${key}"]`); row.disabled = disabled

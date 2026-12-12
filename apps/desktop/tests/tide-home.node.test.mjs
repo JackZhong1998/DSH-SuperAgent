@@ -52,6 +52,24 @@ test('desktop entry retains its application with a plain white landing and frost
   doc.defaultView.close()
 })
 
+test('the Tide switch occupies the top strip and settings belong only to Tide', () => {
+  const page = runPage()
+  const settings = new SettingsSheet(page.document, 'zh')
+  try {
+    assert.equal(settings.host.parentElement, page.home)
+    settings.trigger.click()
+    page.enter.click()
+    assert.equal(settings.panel.open, false)
+    assert.equal(settings.trigger.closest('[hidden]'), page.home)
+    assert.equal(page.back.hidden, false)
+    assert.equal(page.dom.window.getComputedStyle(page.back).top, '10px')
+    page.back.click()
+    assert.equal(settings.trigger.closest('[hidden]'), null)
+    settings.trigger.click()
+    assert.equal(settings.panel.open, true)
+  } finally { settings.dispose(); page.dom.window.close() }
+})
+
 test('the macOS title strip stays draggable without task tabs and yields to settings', () => {
   const page = runPage()
   try {
