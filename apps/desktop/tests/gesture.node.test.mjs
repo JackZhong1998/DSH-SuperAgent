@@ -101,7 +101,7 @@ function fixture(loadDetector = async () => ({ close() {}, detectForVideo() { re
   return { ...p, controller, requests: () => requests, stops: () => stops }
 }
 
-test('both gesture mappings are explained; camera is off until opted in; popup supports Escape and outside click', async () => {
+test('only scrolling is explained; camera is off until opted in; popup supports Escape and outside click', async () => {
   const f = fixture()
   try {
     assert.equal(f.requests(), 0); assert.equal(f.controller.toggle.checked, false)
@@ -116,7 +116,7 @@ test('both gesture mappings are explained; camera is off until opted in; popup s
     assert.equal(f.controller.toggle.closest('[data-page]').dataset.page, 'index')
     panel.querySelector('[data-go="gesture"]').click()
     assert.equal(panel.querySelector('.pref-details').open, false)
-    assert.match(panel.querySelector('.pref-details').textContent, /向左挥看下一个/u)
+    assert.doesNotMatch(panel.querySelector('.pref-details').textContent, /切换首页任务|向左挥/u)
     assert.match(panel.querySelector('.pref-details').textContent, /单手上下移动/u)
     sheet.back.click(); assert.equal(f.document.activeElement, panel.querySelector('[data-go="gesture"]'))
     f.document.body.dispatchEvent(new f.dom.window.MouseEvent('click', { bubbles: true }))

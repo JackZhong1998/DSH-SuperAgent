@@ -164,7 +164,6 @@
     @media (pointer: coarse) { #tide-home #tide-draft { font-size: 16px; } }
     [data-platform="darwin"] #tide-home { --tide-title-strip: 54px; }
     #tide-home .tide-window-drag { display: none; -webkit-app-region: initial; }
-    /* The tabs follow this strip in the document so their no-drag box takes precedence. */
     html[data-platform="darwin"] body:not([data-tide-settings-open]) #tide-home:not([hidden]) .tide-window-drag {
       display: block;
       position: absolute;
@@ -310,67 +309,6 @@
       #tide-return { left: 20px; bottom: 72px; }
     }
   </style>
-  <style>
-    /* The tab strip lives in the title bar; keep its hit area clear of native controls. */
-    #tide-home { --dial-top: calc(var(--dsh-frame-top-clearance, 0px) + 7px); --dial-end: max(124px, calc(var(--dial-top) + 100px)); }
-    [data-platform="darwin"] #tide-home { --dial-top: 6px; --dial-side: 96px; }
-    #tide-task-dial {
-      position: absolute; z-index: 2; top: var(--dial-top); left: 50%; transform: translateX(-50%);
-      width: min(930px, calc(100% - 2 * var(--dial-side, 24px))); height: 43px;
-      user-select: none; -webkit-app-region: no-drag; cursor: grab; touch-action: pan-y;
-    }
-    #tide-task-dial .dial-arc { position: absolute; bottom: -3px; left: 0; width: 100%; height: 15px; pointer-events: none; overflow: visible; }
-    #tide-task-dial .dial-tabs {
-      position: relative; display: flex; align-items: flex-start; gap: 3px; box-sizing: border-box;
-      width: 100%; height: 100%; padding: 2px 3px 5px; overflow: hidden; scrollbar-width: none;
-    }
-    #tide-task-dial[data-dragging], #tide-task-dial[data-dragging] button { cursor: grabbing; }
-    #tide-task-dial .dial-tab {
-      appearance: none; box-sizing: border-box; position: relative; isolation: isolate; flex: 1 0 96px; min-width: 0; display: grid; place-items: center;
-      height: 32px; margin: 0; padding: 0 9px; border: 0; border-radius: 8px; background: none; box-shadow: none;
-      color: #667287; font: 400 13px/20px -apple-system, 'PingFang SC', sans-serif; cursor: pointer; -webkit-app-region: no-drag;
-    }
-    #tide-task-dial .dial-name { position: relative; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #tide-task-dial .dial-tab:hover { color: #35455c; }
-    #tide-task-dial .dial-tab[aria-selected="true"] { color: #313338; font-weight: 500; }
-    #tide-task-dial .dial-mist {
-      display: none; position: absolute; z-index: -1; pointer-events: none;
-      width: min(calc(100% + 4px), 150px); height: 41px; inset: -4px 0 auto; margin-inline: auto; overflow: visible;
-    }
-    #tide-task-dial .dial-tab[aria-selected="true"] .dial-mist { display: block; }
-    #tide-task-dial .dial-mist-flow { transform-origin: 50% 65%; animation: dial-mist-drift 6s ease-in-out infinite alternate; }
-    #tide-task-dial .dial-mist-flow + .dial-mist-flow { animation: dial-mist-curl 5.2s ease-in-out infinite alternate; }
-    #tide-home[data-paused] .dial-mist-flow { animation-play-state: paused; }
-    @keyframes dial-mist-drift {
-      from { opacity: .63; transform: translate(-8px, 1px) scale(.94, .88) rotate(-3deg); }
-      to { opacity: .93; transform: translate(7px, -3px) scale(1.06, 1.13) rotate(3deg); }
-    }
-    @keyframes dial-mist-curl {
-      from { opacity: .9; transform: translate(9px, -1px) scale(.91, 1.12) rotate(5deg); }
-      to { opacity: .53; transform: translate(-9px, 2px) scale(1.13, .83) rotate(-6deg); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #tide-task-dial .dial-mist-flow, #tide-task-dial .dial-mist-flow + .dial-mist-flow { animation: none; }
-    }
-    @media (forced-colors: active) {
-      #tide-task-dial .dial-mist { visibility: hidden; }
-      #tide-task-dial .dial-tab[aria-selected="true"] .dial-name { text-decoration: underline; text-underline-offset: 4px; }
-    }
-    #tide-task-dial .dial-tab:focus-visible { outline: 1px solid #8795aa; outline-offset: -2px; }
-    #tide-task-stage { position: absolute; inset: var(--dial-end) 0 max(var(--tide-band), 76px); overflow: hidden; pointer-events: none; }
-    #tide-task-stage .dial-panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; }
-    #tide-task-stage .dial-panel[hidden] { display: none; }
-    #tide-task-stage .dial-kicker { color: #778399; font: 400 11px/16px -apple-system, 'PingFang SC', sans-serif; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
-    #tide-task-stage .dial-title { margin: 0; color: #536079; font: 400 clamp(20px, 2vw, 27px)/1.45 -apple-system, 'PingFang SC', sans-serif; }
-    #tide-home[data-dial-task] #tide-outline { top: var(--dial-end); }
-    #tide-home[data-dial-task]:not([data-dial-task="notes"]) #tide-outline,
-    #tide-home:has(#tide-outline:not([hidden])) #dial-panel-notes { visibility: hidden; }
-    #tide-home .tide-notice[data-workspace] { top: var(--dial-end); z-index: 3; }
-    @media (max-width: 620px) {
-      #tide-task-dial .dial-tab { flex-basis: 86px; }
-    }
-    @media (max-height: 440px) { #tide-task-stage { bottom: 62px; } }
-  </style>
   <!-- tide-home:styles:end -->
 </head>
 <body style="margin:0;background:#fff">
@@ -383,33 +321,6 @@
         <span class="tide-mode-label">工作台</span>
       </button>
     </header>
-    <nav id="tide-task-dial" aria-label="任务标签栏" hidden>
-      <svg class="dial-arc" viewBox="0 0 390 17" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="tide-dial-haze" x2="100%" y2="0%">
-            <stop stop-color="#777" stop-opacity="0"/><stop offset=".23" stop-color="#888" stop-opacity=".025"/>
-            <stop offset=".51" stop-color="#777" stop-opacity=".15"/><stop offset=".78" stop-color="#888" stop-opacity=".036"/>
-            <stop offset="1" stop-color="#777" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="tide-tab-mist" x2="100%" y2="0%">
-            <stop stop-color="#929292" stop-opacity="0"/><stop offset=".28" stop-color="#a3a3a3" stop-opacity=".27"/>
-            <stop offset=".61" stop-color="#979797" stop-opacity=".42"/><stop offset=".82" stop-color="#a7a7a7" stop-opacity=".20"/>
-            <stop offset="1" stop-color="#c0c0c0" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="tide-mist-reflection" x1="0%" y1="0%" x2="100%" y2="30%">
-            <stop stop-color="#fff" stop-opacity="0"/><stop offset=".43" stop-color="#fff" stop-opacity=".88"/>
-            <stop offset=".71" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-          </linearGradient>
-          <filter id="tide-dial-diffusion" x="-10%" y="-100%" width="120%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="11 2.1"/></filter>
-          <filter id="tide-mist-soft" x="-25%" y="-100%" width="150%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="6 3.4"/></filter>
-          <filter id="tide-mist-wisp" x="-25%" y="-100%" width="150%" height="300%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.8 1.8"/></filter>
-        </defs>
-        <path d="M5 2 Q192 17 385 1 Q192 23 5 2Z" fill="url(#tide-dial-haze)" filter="url(#tide-dial-diffusion)"/>
-        <path d="M54 6 Q182 19 341 7 Q190 24 54 6Z" fill="url(#tide-dial-haze)" filter="url(#tide-dial-diffusion)" opacity=".47"/>
-      </svg>
-      <div class="dial-tabs" role="tablist"></div>
-    </nav>
-    <section id="tide-task-stage"></section>
     <form class="tide-composer" id="tide-composer" hidden>
       <p role="status" id="tide-compose-status" class="tide-compose-status" hidden></p>
       <ul class="tide-files" id="tide-files" aria-label="__TIDE_FILES__" hidden></ul>
@@ -929,141 +840,6 @@
         gl.deleteProgram(program);
       }, { once: true });
       update();
-    })();
-  </script>
-  <script>
-    (() => {
-      const home = document.getElementById('tide-home');
-      const dial = document.getElementById('tide-task-dial');
-      const tabs = dial.querySelector('.dial-tabs');
-      const stage = document.getElementById('tide-task-stage');
-      const en = document.body.dataset.tideLocale === 'en';
-      // Stable ids keep task content independent of the order of the labels.
-      const samples = [
-        ['notes', '对话整理', 'Conversation notes'],
-        ['research', '竞品调研', 'Product research'],
-        ['edit', '短片剪辑', 'Video edit'],
-        ['review', '数据复盘', 'Data review'],
-        ['ideas', '灵感收集', 'Idea collection'],
-        ['plan', '方案草稿', 'Plan draft'],
-        ['slides', '汇报提纲', 'Presentation outline'],
-      ];
-      const count = samples.length;
-      const wrap = n => ((n % count) + count) % count;
-      const offset = (i, p) => wrap(i - p + count / 2) - count / 2;
-      const name = en ? 'Task tabs' : '任务标签栏';
-      dial.setAttribute('aria-label', name); tabs.setAttribute('aria-label', name);
-      const entries = samples.map(([id, zh, english], i) => {
-        const title = en ? english : zh;
-        const tab = document.createElement('button');
-        tab.type = 'button'; tab.className = 'dial-tab'; tab.id = 'dial-tab-' + id;
-        tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', 'dial-panel-' + id);
-        const label = document.createElement('span'); label.className = 'dial-name'; label.textContent = title;
-        // This decorative layer is only painted for the selected tab.
-        tab.innerHTML = `<svg class="dial-mist" viewBox="0 0 148 41" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <g class="dial-mist-flow"><path d="M11 30 C24 31 27 25 39 24 C50 23 55 30 68 24 C79 20 85 13 98 18 C107 21 107 24 119 22 C128 20 132 22 137 25 C127 24 124 30 113 30 C101 30 98 26 89 30 C77 35 66 33 56 31 C43 28 34 34 24 33 Z" fill="url(#tide-tab-mist)" filter="url(#tide-mist-soft)"/></g>
-          <g class="dial-mist-flow">
-            <path d="M17 33 C36 37 40 27 57 27 C72 27 77 31 91 27 C106 22 120 25 131 29 C113 26 113 34 95 35 C77 35 69 31 57 33 C42 35 31 39 17 33Z" fill="url(#tide-tab-mist)" opacity=".54" filter="url(#tide-mist-wisp)"/>
-            <path d="M22 30 C43 26 54 30 69 25 C80 21 89 19 101 22 C114 25 121 23 131 24 C115 28 109 29 98 26 C87 23 77 31 66 31 C48 30 40 31 22 30Z" fill="url(#tide-mist-reflection)" filter="url(#tide-mist-wisp)"/>
-          </g>
-        </svg>`;
-        tab.append(label); tabs.append(tab);
-        const panel = document.createElement('div'); panel.className = 'dial-panel'; panel.id = 'dial-panel-' + id;
-        panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', tab.id);
-        const kicker = document.createElement('span'), heading = document.createElement('h2');
-        kicker.className = 'dial-kicker'; kicker.textContent = en ? 'Sample task' : '示例任务';
-        heading.className = 'dial-title'; heading.textContent = title; panel.append(kicker, heading); stage.append(panel);
-        tab.addEventListener('click', () => { if (performance.now() >= skipClickUntil) choose(target + offset(i, target)); });
-        return { id, tab, panel };
-      });
-      let position = 0, target = 0, raf = 0, drag = null, skipClickUntil = 0, wheelAt = -Infinity, wheelSum = 0, wheelUsed = false;
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-      function paint() {
-        entries.forEach(({ panel }, i) => {
-          const d = offset(i, position), a = Math.abs(d);
-          panel.hidden = a >= 1;
-          if (!panel.hidden) {
-            panel.style.opacity = String(1 - a);
-            panel.style.transform = `translateX(${d * 80}px)`;
-          }
-        });
-      }
-      function revealTab(animate = false) {
-        const tab = entries[wrap(target)].tab;
-        const left = tab.offsetLeft - 3, right = tab.offsetLeft + tab.offsetWidth + 3;
-        const visibleLeft = tabs.scrollLeft, visibleRight = visibleLeft + tabs.clientWidth;
-        if (left >= visibleLeft && right <= visibleRight) return;
-        const next = left < visibleLeft ? left : right - tabs.clientWidth;
-        if (animate && !reduced?.matches && tabs.scrollTo) tabs.scrollTo({ left: next, behavior: 'smooth' });
-        else tabs.scrollLeft = next;
-      }
-      function select() {
-        const selected = wrap(target); home.dataset.dialTask = entries[selected].id;
-        entries.forEach(({ tab, panel }, i) => {
-          tab.tabIndex = i === selected ? 0 : -1;
-          tab.setAttribute('aria-selected', String(i === selected)); panel.setAttribute('aria-hidden', String(i !== selected));
-        });
-      }
-      function choose(next, focus = false) {
-        cancelAnimationFrame(raf); target = Math.round(next); select(); revealTab(true);
-        if (focus) entries[wrap(target)].tab.focus({ preventScroll: true });
-        const start = performance.now(), from = position;
-        if (reduced?.matches || Math.abs(target - from) < .001) { position = target; paint(); return; }
-        function tick(time) {
-          const t = Math.min(1, Math.max(0, (time - start) / 380));
-          position = from + (target - from) * (1 - (1 - t) ** 3); paint();
-          if (t < 1) raf = requestAnimationFrame(tick);
-        }
-        raf = requestAnimationFrame(tick);
-      }
-      function free() {
-        const voice = document.getElementById('tide-voice-panel');
-        return !home.hidden && !document.hidden && (!voice || !!voice.closest('[hidden]')) &&
-          !document.querySelector('#tide-gesture-panel[open]') &&
-          !Array.from(document.querySelectorAll('dialog[open]:not(#tide-gesture-panel), [role="dialog"]')).some(el => el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
-      }
-      function step(direction) { if (free() && !drag) choose(target + direction, tabs.contains(document.activeElement)); }
-      dial.addEventListener('keydown', e => {
-        if (!free() || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-        if (direction) { e.preventDefault(); choose(target + direction, true); }
-      });
-      dial.addEventListener('pointerdown', e => {
-        if (e.button !== 0 || drag || !free()) return;
-        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: position, target, moved: false };
-      });
-      dial.addEventListener('pointermove', e => {
-        if (!drag || drag.id !== e.pointerId) return;
-        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (!drag.moved) {
-          if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
-          if (Math.abs(dx) < 5) return;
-          cancelAnimationFrame(raf); drag.moved = true; dial.dataset.dragging = ''; dial.setPointerCapture?.(e.pointerId);
-        }
-        position = drag.from - Math.max(-1, Math.min(1, dx / Math.max(72, dial.clientWidth * .26))); paint();
-      });
-      function end(e, cancel = false) {
-        if (!drag || drag.id !== e.pointerId) return;
-        const prev = drag; drag = null; delete dial.dataset.dragging;
-        if (!prev.moved) return;
-        skipClickUntil = performance.now() + 180;
-        const dx = e.clientX - prev.x;
-        choose(prev.target + (!cancel && Math.abs(dx) > Math.max(24, dial.clientWidth * .075) ? -Math.sign(dx) : 0));
-      }
-      window.addEventListener('pointerup', e => end(e)); window.addEventListener('pointercancel', e => end(e, true));
-      window.addEventListener('blur', () => { if (drag) { drag = null; delete dial.dataset.dragging; choose(target); } });
-      dial.addEventListener('wheel', e => {
-        if (!free() || e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2) return;
-        e.preventDefault(); const now = performance.now();
-        if (now - wheelAt > 170) { wheelSum = 0; wheelUsed = false; }
-        wheelAt = now; wheelSum += e.deltaX * (e.deltaMode === 1 ? 16 : 1);
-        if (!wheelUsed && Math.abs(wheelSum) >= 35) { wheelUsed = true; step(Math.sign(wheelSum)); }
-      }, { passive: false });
-      document.addEventListener('tide:task-swipe', e => { if (e.detail === 1 || e.detail === -1) step(e.detail); });
-      document.addEventListener('tide:recording-start', () => { if (!home.hidden) choose(target + offset(0, target)); });
-      window.addEventListener('resize', () => revealTab());
-      new MutationObserver(() => { if (!home.hidden) revealTab(); }).observe(home, { attributes: true, attributeFilter: ['hidden'] });
-      dial.hidden = false; select(); revealTab(); paint();
     })();
   </script>
   <!-- tide-home:body:end -->

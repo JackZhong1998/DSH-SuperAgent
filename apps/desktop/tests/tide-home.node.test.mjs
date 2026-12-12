@@ -52,16 +52,14 @@ test('desktop entry retains its application with a plain white landing and frost
   doc.defaultView.close()
 })
 
-test('the macOS title strip yields to the task tabs and to the settings dialog', () => {
+test('the macOS title strip stays draggable without task tabs and yields to settings', () => {
   const page = runPage()
   try {
     const strip = page.home.querySelector('.tide-window-drag')
-    const dial = page.home.querySelector('#tide-task-dial')
+    assert.equal(page.home.querySelector('#tide-task-dial, #tide-task-stage, [role=tablist]'), null)
     const { window } = page.dom
     assert.equal(strip.getAttribute('aria-hidden'), 'true')
-    assert.ok(strip.compareDocumentPosition(dial) & window.Node.DOCUMENT_POSITION_FOLLOWING)
     assert.match(template, /\.tide-window-drag\s*\{[^}]*-webkit-app-region:\s*drag/u)
-    assert.match(template, /#tide-task-dial\s*\{[^}]*-webkit-app-region:\s*no-drag/u)
     assert.equal(window.getComputedStyle(strip).display, 'none')
     page.document.documentElement.dataset.platform = 'win32'
     assert.equal(window.getComputedStyle(strip).display, 'none')

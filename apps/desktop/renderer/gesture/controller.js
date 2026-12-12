@@ -1,6 +1,5 @@
 /** Opt-in desktop camera owner. Frames and hand landmarks stay in this document. */
 import { HandScrollMotion, scrollPage } from './scroll.js'
-import { HandTaskSwipe } from './swipe.js'
 import { SettingsSheet } from './settings.js'
 import { HandActivity, GesturePreference } from './activity.js'
 
@@ -8,15 +7,9 @@ const messages = {
   zh: { off: '检测已关闭', loading: '正在启动摄像头和本地模型…', waiting: '已开启 · 低频待机，举手即可控制', arming: '发现手部 · 稍停一下后开始控制', tracked: '手势控制中 · 上下移动可滚动', paused: '已开启 · 后台暂停，回到前台自动恢复', error: '检测失败，请关闭后重新开启', camera: '请在系统设置中允许此应用使用摄像头，再重新开启', missing: '未找到可用摄像头', busy: '摄像头暂不可用，请检查是否被其他应用占用', resume: '摄像头已中断，请关闭后重新开启', unsaved: '；本次状态无法保存，重启后需重新开启' },
   en: { off: 'Detection off', loading: 'Starting camera and local model…', waiting: 'Enabled · low-frequency standby; raise your hand to control', arming: 'Hand found · hold briefly to begin', tracked: 'Gesture control · move up or down to scroll', paused: 'Enabled · paused in background; resumes in foreground', error: 'Detection failed. Turn it off and try again.', camera: 'Allow camera access in system settings, then enable again.', missing: 'No camera found', busy: 'Camera unavailable. Check other apps.', resume: 'Camera interrupted. Turn it off and try again.', unsaved: '; preference could not be saved; enable again after restarting' },
 }
-const swipeText = {
-  zh: { tracked: '手势控制中 · 左右切任务，上下滚动' },
-  en: { tracked: 'Gesture control · wave sideways for tasks, vertically to scroll' },
-}
-
 export class GestureController {
   constructor(document, language, loadDetector = loadHandDetector) {
     this.document = document; this.window = document.defaultView; this.copy = language.startsWith('zh') ? messages.zh : messages.en
-    this.swipe = new HandTaskSwipe(); this.swipeCopy = language.startsWith('zh') ? swipeText.zh : swipeText.en
     this.preference = new GesturePreference(this.window); this.enabled = this.preference.read(); this.unsaved = false
     this.loadDetector = loadDetector; this.motion = new HandScrollMotion(); this.operation = null; this.state = 'off'
     this.sheet = new SettingsSheet(document, language); this.mount()
@@ -29,7 +22,7 @@ export class GestureController {
       if (this.enabled) this.resume(); else this.stop()
     }
     this.onPageHide = () => { this.dispose() }
-    this.onViewChange = () => { this.motion.reset(); this.swipe.reset() }
+    this.onViewChange = () => { this.motion.reset() }
     document.addEventListener('visibilitychange', this.onVisibility)
     this.window.addEventListener('blur', this.onBlur); this.window.addEventListener('focus', this.onFocus)
     this.window.addEventListener('storage', this.onStorage); this.window.addEventListener('pagehide', this.onPageHide, { once: true })
@@ -86,7 +79,7 @@ export class GestureController {
       if (operation.cancelled) return
       const detector = await this.loadDetector()
       if (operation.cancelled) { detector.close(); return }
-      operation.detector = detector; this.motion.reset(); this.swipe.reset()
+      operation.detector = detector; this.motion.reset()
       this.render('waiting', this.copy.waiting)
       const tick = time => {
         if (operation.cancelled) return
@@ -96,22 +89,13 @@ export class GestureController {
             const result = detector.detectForVideo(this.video, time)
             const landmarks = result.landmarks[0], handedness = result.handedness[0]?.[0]?.categoryName || ''
             const actionable = operation.activity.observe(!!landmarks, time)
-            const homeActive = this.document.getElementById('tide-home')?.hidden === false
-            this.render(actionable ? 'tracked' : operation.activity.mode === 'standby' ? 'waiting' : 'arming', actionable ? (homeActive ? this.swipeCopy.tracked : this.copy.tracked) : operation.activity.mode === 'standby' ? this.copy.waiting : this.copy.arming)
+            this.render(actionable ? 'tracked' : operation.activity.mode === 'standby' ? 'waiting' : 'arming', actionable ? this.copy.tracked : operation.activity.mode === 'standby' ? this.copy.waiting : this.copy.arming)
             const voicePanel = this.document.getElementById('tide-voice-panel')
             const blocked = !this.panel.hidden || (!!voicePanel && !voicePanel.closest('[hidden]'))
-            if (blocked) { this.motion.reset(); this.swipe.reset() }
-            else if (!actionable) {
-              this.motion.reset()
-              // A brief missed frame carries no action; the next valid swipe sample checks continuity.
-              if (operation.activity.mode !== 'active') this.swipe.reset()
-            }
+            if (blocked || !actionable) this.motion.reset()
             else {
               const delta = this.motion.update(landmarks, time, handedness)
-              const step = homeActive ? this.swipe.update(landmarks, time, handedness) : 0
-              if (!homeActive) this.swipe.reset()
-              if (step) this.document.dispatchEvent(new this.window.CustomEvent('tide:task-swipe', { detail: step }))
-              if (delta && !this.swipe.locked) scrollPage(this.document, delta)
+              if (delta) scrollPage(this.document, delta)
             }
           }
           operation.frame = this.window.requestAnimationFrame(tick)
@@ -132,7 +116,7 @@ export class GestureController {
       operation.stream?.getTracks().forEach(track => track.stop()); operation.detector?.close()
       this.video.pause(); this.video.srcObject = null
     }
-    this.motion.reset(); this.swipe.reset(); this.render(state, text)
+    this.motion.reset(); this.render(state, text)
   }
   dispose() {
     this.disposed = true; this.stop(); this.observer.disconnect(); this.sheet.dispose()
