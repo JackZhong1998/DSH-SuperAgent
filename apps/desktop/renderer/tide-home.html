@@ -22,145 +22,42 @@
       -webkit-app-region: no-drag;
     }
     #tide-home[hidden], #tide-return[hidden] { display: none !important; }
-    #tide-home { --tide-band: clamp(96px, 20vh, 220px); }
     #tide-home .tide-composer {
-      position: absolute;
-      z-index: 1;
-      inset: auto 0 12px;
-      width: min(300px, calc(100% - 40px));
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      -webkit-app-region: no-drag;
+      position:absolute; z-index:4; inset:auto 0 16px; margin:auto; width:min(172px,calc(100% - 32px));
+      border:1px solid #23212d20; background:#ffffffdf; backdrop-filter:blur(18px);
+      box-shadow:0 3px 15px #211d350c; border-radius:18px; padding:2px 4px;
+      box-sizing:border-box; -webkit-app-region:no-drag;
     }
-    #tide-home .tide-composer[data-expanded], #tide-home .tide-composer[data-drop] {
-      width: min(480px, calc(100% - 40px));
+    @media(prefers-reduced-motion:no-preference) {
+      #tide-home .tide-composer { transition:width .18s ease,box-shadow .18s ease }
     }
-    #tide-home .tide-composer[hidden], #tide-home .tide-files[hidden], #tide-home .tide-compose-status[hidden] { display: none; }
-    #tide-home .tide-input-row {
-      position: relative;
-      display: grid;
-      grid-template-columns: 32px minmax(0, 1fr) 32px;
-      align-items: center;
-      gap: 6px;
-      height: 36px;
+    #tide-home .tide-composer:is(:focus-within,[data-filled]) { width:min(428px,calc(100% - 32px)); box-shadow:0 4px 18px #211d3512 }
+    #tide-home .tide-composer[hidden], #tide-home .tide-composer [hidden] { display:none }
+    #tide-home .tide-input-row { display:flex; align-items:center; gap:3px }
+    #tide-home #tide-draft { flex:1; min-width:0; box-sizing:border-box; background:transparent; font:inherit; font-size:13px; color:#222; border:none; outline:none; resize:none; padding:4px 0; line-height:20px; scrollbar-width:thin }
+    #tide-home #tide-draft:not(:focus)::placeholder { color:transparent; opacity:0 }
+    #tide-home #tide-draft:focus::placeholder { color:#88868d }
+    #tide-home .tide-input-action { padding:0; border:0; border-radius:15px; min-width:28px; height:28px; background:transparent; color:#666; cursor:pointer; font-size:17px }
+    #tide-home .tide-input-action:hover { background:#f3f3f5 }
+    #tide-home #tide-send { color:white; background:#28272c }
+    #tide-home #tide-send:disabled { display:none }
+    #tide-home #tide-attached { font-size:11px; padding:0 6px; height:22px; background:#efeff3 }
+    #tide-home .tide-files { display:flex; flex-wrap:nowrap; margin:2px 4px 0; padding:0; gap:4px; overflow-x:auto; scrollbar-width:thin; list-style:none }
+    #tide-home .tide-files li { display:flex; flex:none; gap:4px; align-items:center; max-width:165px; border-radius:9px; background:#f3f3f6; color:#43434c; font-size:12px; padding:1px 4px 1px 8px }
+    #tide-home .tide-files img { border-radius:4px; width:20px; height:20px; object-fit:cover }
+    #tide-home .tide-files span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    #tide-home .tide-files button { font:inherit; background:none; color:#62626a; border:0; cursor:pointer; padding:3px }
+    #tide-home .tide-compose-status { position:absolute; left:50%; transform:translateX(-50%); bottom:100%; margin:0 0 6px; width:max-content; max-width:80vw; background:white; color:#8c4037; font-size:12px; border-radius:10px; padding:4px 9px }
+    #tide-home[data-drop]::after { content:attr(data-drop); position:absolute; inset:12px; border:2px dashed #948ba6; background:#ffffffaa; color:#373341; border-radius:20px; pointer-events:none; display:grid; place-items:center; z-index:4 }
+    #tide-home [data-job].drop-target { background:#eeeaf5; outline:2px solid #958ba7 }
+    #tide-home:has(.drop-target)::after { background:transparent; align-items:end; padding-bottom:110px }
+    #tide-home .tide-presence {
+      position:absolute; top:9px; left:50%; transform:translateX(-50%); display:flex; align-items:center;
+      gap:7px; color:#625e6c; font-size:12px; line-height:18px; font-variant-numeric:tabular-nums;
+      white-space:nowrap; pointer-events:none; z-index:0;
     }
-    #tide-home .tide-composer[data-expanded] .tide-input-row,
-    #tide-home .tide-composer[data-drop] .tide-input-row { height: 44px; }
-    #tide-home .tide-input-row::before {
-      content: '';
-      position: absolute;
-      inset: auto 38px 1px;
-      height: 9px;
-      background: radial-gradient(ellipse at center, #5475b337 0%, #708bc41a 44%, transparent 73%);
-      filter: blur(2px);
-      pointer-events: none;
-    }
-    #tide-home .tide-composer[data-expanded] .tide-input-row::before,
-    #tide-home .tide-composer[data-drop] .tide-input-row::before {
-      background: radial-gradient(ellipse at center, #4769a85c 0%, #708bc42b 44%, transparent 73%);
-    }
-    #tide-home #tide-draft {
-      position: relative;
-      box-sizing: border-box;
-      grid-column: 2;
-      grid-row: 1;
-      width: 100%;
-      min-width: 0;
-      height: 100%;
-      padding: 0 4px;
-      border: 0;
-      border-radius: 0;
-      outline: none;
-      background: transparent;
-      color: transparent;
-      font: inherit;
-      font-size: 13px;
-      text-align: start;
-    }
-    #tide-home #tide-draft:placeholder-shown { text-align: center; }
-    #tide-home #tide-draft::placeholder { color: transparent; }
-    #tide-home .tide-composer[data-expanded] #tide-draft { color: #142844; }
-    #tide-home .tide-composer[data-expanded] #tide-draft::placeholder { color: #203453; opacity: 1; }
-    #tide-home .tide-composer:not([data-expanded]) .tide-files { display: none; }
-    #tide-home .tide-input-action {
-      position: relative;
-      display: grid;
-      place-items: center;
-      grid-row: 1;
-      width: 32px;
-      height: 32px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      corner-shape: round;
-      background: radial-gradient(circle, #5676ba18, transparent 75%);
-      backdrop-filter: blur(5px) saturate(1.08);
-      color: #314465;
-      cursor: pointer;
-    }
-    #tide-home #tide-pick-file { grid-column: 1; }
-    #tide-home #tide-send { grid-column: 3; }
-    #tide-home .tide-input-action[hidden] { display: none; }
-    #tide-home .tide-input-action:disabled { opacity: .46; cursor: default; }
-    #tide-home .tide-input-action:focus-visible { outline: 2px solid #4d689f; outline-offset: 2px; }
-    @media (hover: hover) {
-      #tide-home .tide-input-action:enabled:hover { background: radial-gradient(circle, #5676ba36, transparent 75%); }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-      #tide-home .tide-input-action { backdrop-filter: none; background: #dce5fa; }
-    }
-    #tide-home .tide-files {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 6px;
-      max-height: 76px;
-      overflow: hidden auto;
-      scrollbar-width: thin;
-      margin: 0;
-      padding: 2px;
-      list-style: none;
-    }
-    #tide-home .tide-files li {
-      display: flex;
-      flex: 0 0 auto;
-      align-items: center;
-      gap: 4px;
-      max-width: 100%;
-      padding-left: 8px;
-      box-sizing: border-box;
-      border-radius: 999px;
-      corner-shape: round;
-      background: #dae5ff60;
-      color: #263658;
-      font-size: 12px;
-    }
-    #tide-home .tide-files li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #tide-home .tide-files button {
-      flex: 0 0 30px;
-      min-height: 28px;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      corner-shape: round;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      cursor: pointer;
-    }
-    #tide-home .tide-files button:focus-visible { outline: 2px solid #6281c6; outline-offset: -2px; }
-    #tide-home .tide-compose-status {
-      width: fit-content;
-      margin: 0;
-      padding: 4px 10px;
-      border-radius: var(--dsw-radius-md, 12px);
-      background: #fff;
-      color: #405574;
-      font-size: 12px;
-      line-height: 18px;
-      overflow-wrap: anywhere;
-    }
+    #tide-home .tide-presence[data-active]::before { content:""; height:6px; width:6px; border-radius:50%; background:#39866c }
+    #tide-home .tide-presence span { max-width:calc(100vw - 220px); overflow:hidden; text-overflow:ellipsis }
     @media (pointer: coarse) { #tide-home #tide-draft { font-size: 16px; } }
     [data-platform="darwin"] #tide-home { --tide-title-strip: 54px; }
     #tide-home .tide-window-drag { display: none; -webkit-app-region: initial; }
@@ -172,7 +69,7 @@
       -webkit-app-region: drag;
     }
     #tide-home .tide-header {
-      z-index: 1;
+      z-index: 5;
       position: absolute;
       top: max(24px, calc(var(--dsh-frame-top-clearance, 0px) + 12px));
       left: 28px;
@@ -180,12 +77,6 @@
       display: flex;
       align-items: center;
       -webkit-app-region: no-drag;
-    }
-    body:not([data-tide-settings-open]) #tide-home:not([hidden]) .tide-header::after {
-      content: '';
-      flex: 1;
-      align-self: stretch;
-      -webkit-app-region: drag;
     }
     [data-platform="darwin"] #tide-home .tide-header { top: var(--tide-title-strip); }
     .tide-mode {
@@ -280,8 +171,9 @@
     }
     #tide-home .tide-atmosphere {
       position: absolute;
-      inset: auto 0 0;
-      height: var(--tide-band);
+      inset: 0 0 auto;
+      height:clamp(92px,15vh,134px); z-index:-1;
+      transform:scaleY(-1); mask-image:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent);
       overflow: hidden;
       pointer-events: none;
       contain: layout paint;
@@ -343,13 +235,10 @@
       <p role="status" id="tide-compose-status" class="tide-compose-status" hidden></p>
       <ul class="tide-files" id="tide-files" aria-label="__TIDE_FILES__" hidden></ul>
       <div class="tide-input-row">
-        <button type="button" class="tide-input-action" id="tide-pick-file" aria-label="__TIDE_ATTACH__" hidden>
-          <svg width="16" height="16" aria-hidden="true"><use href="#dsw-icon-paperclip-outline-medium"></use></svg>
-        </button>
-        <input type="text" id="tide-draft" aria-label="__TIDE_PROMPT__" placeholder="__TIDE_PROMPT__" aria-describedby="tide-compose-status" />
-        <button type="submit" class="tide-input-action" id="tide-send" aria-label="__TIDE_SEND__" disabled hidden>
-          <svg width="16" height="16" aria-hidden="true"><use href="#dsw-icon-send-outline-medium"></use></svg>
-        </button>
+        <button type="button" class="tide-input-action" id="tide-pick-file" aria-label="__TIDE_ATTACH__">＋</button>
+        <button type="button" class="tide-input-action" id="tide-attached" hidden></button>
+        <textarea rows="1" id="tide-draft" aria-label="__TIDE_PROMPT__" placeholder="__TIDE_PROMPT__" aria-describedby="tide-compose-status"></textarea>
+        <button type="submit" class="tide-input-action" id="tide-send" aria-label="__TIDE_SEND__" disabled>↑</button>
       </div>
     </form>
     <div class="tide-atmosphere" aria-hidden="true">
@@ -473,191 +362,6 @@
   <script>
     (() => {
       'use strict';
-      const home = document.getElementById('tide-home');
-      const form = document.getElementById('tide-composer');
-      const field = document.getElementById('tide-draft');
-      const list = document.getElementById('tide-files');
-      const status = document.getElementById('tide-compose-status');
-      const attach = document.getElementById('tide-pick-file');
-      const send = document.getElementById('tide-send');
-      const picker = window.__DSH_TIDE_ITEMS_PICKER__;
-      const root = document.getElementById('root');
-      if (!root) return;
-      const en = document.body.dataset.tideLocale !== 'zh';
-      const copy = en ? {
-        remove: 'Remove', unnamed: 'File', missing: 'No local item found. Drag it from Finder.',
-        unavailable: 'Open a conversation in the workspace, then return here to continue. Your draft is kept.',
-        busy: 'This conversation is not ready. Your input is kept.',
-        review: 'The workspace has an existing draft or sending is unavailable. Open the workspace to review; your input is kept.',
-        pickFailed: 'Could not select a folder. You can also drop it from Finder.',
-      } : {
-        remove: '移除', unnamed: '文件', missing: '没有取得本地项目，请从访达重新拖入',
-        unavailable: '请先在工作台打开一个会话，再返回这里继续。草稿已保留',
-        busy: '当前会话暂不能接收输入，内容已保留',
-        review: '工作台已有草稿或暂不能发送，请前往工作台检查。当前输入已保留',
-        pickFailed: '未能选择文件夹，也可以从访达拖入',
-      };
-      const items = [];
-      const filenameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-      const filenamePreviewLength = 8;
-      let composing = false;
-      let picking = false;
-      function canDrop() {
-        return !home.hidden && document.getElementById('tide-voice-panel')?.hidden !== false
-          && document.getElementById('tide-gesture-panel')?.hidden !== false;
-      }
-      function syncActions(focus = document.activeElement) {
-        const expanded = picking || form.contains(focus);
-        form.toggleAttribute('data-expanded', expanded);
-        attach.hidden = send.hidden = !expanded;
-        attach.disabled = picking || !picker;
-        send.disabled = picking || (!field.value.trim() && !items.length);
-      }
-      function report(message = '') {
-        status.hidden = !message;
-        status.textContent = message;
-        document.dispatchEvent(new CustomEvent('tide:orb-state', { detail: { source: 'composer', phase: message ? 'wait' : 'idle', message } }));
-      }
-      const clearComposerNotice = () => report();
-      document.addEventListener('tide:recording-start', clearComposerNotice);
-      window.addEventListener('pagehide', () => document.removeEventListener('tide:recording-start', clearComposerNotice), { once: true });
-      function renderItems() {
-        list.replaceChildren();
-        items.forEach(({ file, directory, path }, index) => {
-          const row = document.createElement('li');
-          const label = document.createElement('span');
-          const remove = document.createElement('button');
-          const name = path?.split(/[\\/]/u).filter(Boolean).at(-1) || file?.name || path || copy.unnamed;
-          const directorySuffix = directory && !name.endsWith('/') ? '/' : '';
-          const fullName = `${name}${directorySuffix}`;
-          const characters = Array.from(filenameSegments.segment(name), ({ segment }) => segment);
-          label.textContent = characters.length > filenamePreviewLength
-            ? `${characters.slice(0, filenamePreviewLength).join('')}…${directorySuffix}` : fullName;
-          label.title = fullName;
-          remove.type = 'button';
-          remove.textContent = '×';
-          remove.setAttribute('aria-label', `${copy.remove} ${fullName}`);
-          remove.addEventListener('click', () => {
-            items.splice(index, 1);
-            renderItems();
-            (list.querySelectorAll('button')[Math.min(index, items.length - 1)] ?? field).focus();
-          });
-          row.append(label, remove);
-          list.append(row);
-        });
-        list.hidden = items.length === 0;
-        syncActions();
-      }
-      form.hidden = false;
-      syncActions();
-      form.addEventListener('focusin', event => syncActions(event.target));
-      form.addEventListener('focusout', event => syncActions(event.relatedTarget));
-      field.addEventListener('click', () => syncActions(field));
-      const clearDrag = () => form.removeAttribute('data-drop');
-      window.addEventListener('blur', clearDrag);
-      document.getElementById('tide-switch').addEventListener('click', () => {
-        if (home.hidden) { clearDrag(); syncActions(null); }
-      });
-      for (const button of [attach, send]) button.addEventListener('mousedown', event => event.preventDefault());
-      attach.addEventListener('click', async () => {
-        if (!picker || picking || home.hidden) return;
-        picking = true;
-        syncActions();
-        try {
-          const selected = await picker.pick();
-          if (!home.hidden && selected.length > 0) {
-            for (const item of selected) {
-              if (!items.some(existing => existing.path === item.path)) items.push(item);
-            }
-            report();
-            renderItems();
-          }
-        } catch (error) {
-          if (!home.hidden) report(copy.pickFailed);
-        } finally {
-          picking = false;
-          if (!home.hidden) field.focus({ preventScroll: true });
-          syncActions();
-        }
-      });
-      if (typeof ResizeObserver === 'function') {
-        const size = new ResizeObserver(() => {
-          if (!home.hidden) document.body.style.setProperty('--tide-input-clearance', `${form.offsetHeight + 12}px`);
-        });
-        size.observe(form);
-        window.addEventListener('pagehide', () => size.disconnect(), { once: true });
-      }
-      field.addEventListener('input', () => { report(); syncActions(); });
-      field.addEventListener('compositionstart', () => { composing = true; });
-      field.addEventListener('compositionend', () => { composing = false; });
-      field.addEventListener('keydown', event => {
-        if (event.key !== 'Enter') return;
-        if (event.isComposing || composing || event.keyCode === 229) return;
-        event.preventDefault();
-        if (!event.repeat && !event.shiftKey) form.requestSubmit();
-      });
-      for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
-        document.addEventListener(type, event => {
-          const transfer = event.dataTransfer;
-          if (home.hidden || !transfer) return;
-          const entries = Array.from(transfer.items ?? []).filter(item => item.kind === 'file');
-          const files = Array.from(transfer.files ?? []);
-          if (!Array.from(transfer.types ?? []).includes('Files') && !entries.length && !files.length) return;
-          // The hidden workspace also listens for file drags on document.
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          if (!canDrop()) {
-            form.removeAttribute('data-drop');
-            if (type === 'dragover') transfer.dropEffect = 'none';
-            return;
-          }
-          if (type === 'dragenter' || type === 'dragover') {
-            transfer.dropEffect = 'copy';
-            form.setAttribute('data-drop', '');
-          } else if (type === 'dragleave') {
-            if (!event.relatedTarget || event.clientX <= 0 || event.clientY <= 0
-              || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight) form.removeAttribute('data-drop');
-          } else {
-            form.removeAttribute('data-drop');
-            const incoming = files.length
-              ? files.map((file, index) => ({ file, directory: entries[index]?.webkitGetAsEntry?.()?.isDirectory === true }))
-              : entries.flatMap(item => {
-                const file = item.getAsFile?.();
-                return file ? [{ file, directory: item.webkitGetAsEntry?.()?.isDirectory === true }] : [];
-              });
-            field.focus({ preventScroll: true });
-            if (!incoming.length) report(copy.missing);
-            else { items.push(...incoming); report(); renderItems(); }
-            syncActions(field);
-          }
-        }, true);
-      }
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        if (home.hidden || composing || picking || (!field.value.trim() && !items.length)) return;
-        const card = root.querySelector('[data-tide-draft-target]');
-        if (!card || root.inert) { report(copy.unavailable); return; }
-        const dropped = items.filter(item => item.file);
-        let result = false;
-        card.dispatchEvent(new CustomEvent('dsh:tide-draft', { detail: {
-          text: field.value.trim() ? field.value : '', files: dropped.map(item => item.file),
-          directories: new Set(dropped.filter(item => item.directory).map(item => item.file)),
-          pickedItems: items.filter(item => item.path).map(({ path, directory }) => ({ path, directory })), send: event.submitter === send,
-          respond: value => { result = value; },
-        } }));
-        if (result !== null) { report(result === 'tide:review-first' ? copy.review : result || copy.busy); return; }
-        field.value = '';
-        items.length = 0;
-        report();
-        renderItems();
-        document.getElementById('tide-switch').click();
-        card.querySelector('[data-composer-input]')?.focus({ preventScroll: true });
-      });
-    })();
-  </script>
-  <script>
-    (() => {
-      'use strict';
       const canvas = document.getElementById('tide-fluid');
       const home = document.getElementById('tide-home');
       const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
@@ -715,7 +419,7 @@
           // Blue is the resting mass, with pigment concentrated near its crest.
           float depth = (uv.y - crest + .17) * 5.6;
           float crown = exp(-depth * depth);
-          vec3 blue = mix(vec3(.45, .62, .94), vec3(.18, .36, .80), .70 * crown);
+          vec3 blue = mix(vec3(.85, .81, .96), vec3(.63, .56, .85), .70 * crown);
           blue += (n - .50) * .16;
           // Local veils rise out of the lower blue, not a full-width white front.
           float rise = -.14 + recording * (.28 + .12 * bank + .12 * voice);
@@ -729,7 +433,7 @@
           vec3 pearl = vec3(.91, .94, .995);
           vec3 color = mix(blue, pearl, wisps + strength * (.20 + .23 * diffusion) * mist);
           float feather = 1.0 - smoothstep(crest - .18, crest + .10, uv.y);
-          gl_FragColor = vec4(color, feather * (.72 + .15 * bank));
+          gl_FragColor = vec4(color, feather * (.26 + .18 * recording + .10 * voice));
         }`;
       function compile(type, source) {
         const shader = gl.createShader(type);

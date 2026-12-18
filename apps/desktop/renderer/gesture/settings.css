@@ -55,7 +55,7 @@ body[data-tide-home-active] #tide-gesture-settings{color-scheme:light}
 #tide-gesture-panel .pref-chevron{font:20px/1 sans-serif;color:var(--pref-muted)}
 #tide-gesture-panel .pref-mark{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:var(--pref-hover);color:var(--pref-accent)}
 #tide-gesture-panel .mark-voice{gap:2px}.mark-voice i{background:currentColor;width:2px;height:5px;border-radius:3px}.mark-voice i:nth-child(even){height:12px}.mark-voice i:nth-child(3){height:19px}
-#tide-gesture-panel .mark-gesture{font-size:22px}#tide-gesture-panel .mark-orb i{height:19px;width:19px;border-radius:50%;background:radial-gradient(at 30% 25%,#fffe,#aaa8 58%,#6668);box-shadow:0 2px 6px #0002}
+#tide-gesture-panel .mark-gesture{font-size:22px}
 #tide-gesture-panel .pref-help{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid var(--pref-line);background:transparent;color:var(--pref-muted);font-size:13px;padding:13px 10px 5px;margin-top:10px}
 #tide-gesture-panel .gesture-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;cursor:pointer}
 #tide-gesture-panel .pref-gesture-row{display:flex;align-items:center;gap:10px;padding-right:8px}

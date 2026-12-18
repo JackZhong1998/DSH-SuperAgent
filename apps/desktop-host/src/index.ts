@@ -1,5 +1,6 @@
 /** Launch the Desktop profile through the Web application and report its URL to Electron. */
 
+import { existsSync } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { randomUUID } from 'node:crypto'
@@ -53,6 +54,17 @@ async function main(): Promise<void> {
   process.env.DSH_PRIMARY_RUNTIME = process.argv[4] || join(runtimeDir, '..', 'runtime', 'primary-runtime')
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
+  // A development checkout may share a profile with another checkout. Keep the user's file untouched.
+  const localVoice = new URL('../../desktop/voice-pipeline/plugin.mjs', import.meta.url)
+  if (process.env.DSH_DESKTOP_DEV_APP === '1' && existsSync(localVoice)) {
+    for (const patch of profile.patches ?? []) {
+      for (const entry of patch.insert ?? []) {
+        if (entry.id === 'tide-voice-pipeline' && entry.name.endsWith('/apps/desktop/voice-pipeline/plugin.mjs')) {
+          entry.name = localVoice.href
+        }
+      }
+    }
+  }
   reportSkippedBundles('dsh', profile)
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),

@@ -119,6 +119,26 @@ export class EndpointDetector {
     this.vad.flush(); this.collect(regions, end)
     return regions
   }
+  /** Start ASR alongside Smart Turn. Long silence can recover a missed semantic end. */
+  async observe(transcript, signal) {
+    const end = this.speechEnd
+    transcript.activity(this.activeSince !== null)
+    const quiet = () => this.activeSince === null && this.speechEnd === end
+    if (!end || !quiet()) return
+    const seconds = (this.total - end) / RATE
+    if (seconds < this.config.pauseSeconds) return
+    if (this.pause?.end !== end) {
+      this.pause = { end, publish: transcript.checkpoint(this.emittedEnd) }
+    }
+    const pause = this.pause
+    if (!pause.reviewed && seconds >= this.config.maxSilenceSeconds) {
+      pause.reviewed = true
+      pause.publish('deep', quiet)
+    }
+    if (this.checkedEnd === end || this.semanticInFlight) return
+    const boundary = await this.check(signal)
+    if (boundary !== null) pause.publish('quick')
+  }
   async check(signal) {
     const end = this.speechEnd
     if (!end || this.checkedEnd === end || this.semanticInFlight || this.activeSince !== null

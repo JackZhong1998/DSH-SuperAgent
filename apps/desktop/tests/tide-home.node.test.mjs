@@ -48,7 +48,7 @@ test('desktop entry retains its application with a plain white landing and frost
   assert.match(html, /--tide-paper: #fff;[\s\S]*?background: var\(--tide-paper\);/u)
   assert.equal(doc.querySelector('.sky-cirrus, .sky-filter'), null)
   assert.notEqual(doc.defaultView.getComputedStyle(doc.querySelector('.tide-atmosphere')).display, 'none')
-  assert.equal(doc.querySelector('#tide-draft').placeholder, '输入文字，或拖入文件')
+  assert.equal(doc.querySelector('#tide-draft').placeholder, '补充文字、粘贴链接，或拖入文件')
   doc.defaultView.close()
 })
 
@@ -78,6 +78,11 @@ test('the macOS title strip stays draggable without task tabs and yields to sett
     const { window } = page.dom
     assert.equal(strip.getAttribute('aria-hidden'), 'true')
     assert.match(template, /\.tide-window-drag\s*\{[^}]*-webkit-app-region:\s*drag/u)
+    assert.doesNotMatch(template, /\.tide-header[^{}]*\{[^}]*-webkit-app-region:\s*drag/u)
+    const historyStyle=outlineStyles.match(/#tide-home \.tide-archive-trigger\s*\{([^}]+)\}/u)[1]
+    assert.match(historyStyle,/margin-left:auto/u)
+    assert.match(historyStyle,/-webkit-app-region:\s*no-drag/u)
+    assert.doesNotMatch(historyStyle,/position:\s*(fixed|absolute)/u)
     assert.equal(window.getComputedStyle(strip).display, 'none')
     page.document.documentElement.dataset.platform = 'win32'
     assert.equal(window.getComputedStyle(strip).display, 'none')
@@ -298,109 +303,84 @@ test('voice outline coexists with the desktop tide and composer before and durin
   } finally { await outline.dispose(); page.dom.window.close() }
 })
 
-test('tide keeps the draft on rejection and passes text and dropped files only to the workspace composer', () => {
-  const page = runPage()
-  const { document, dom, home, root } = page
+const tick=()=>new Promise(resolve=>setImmediate(resolve))
+function paste(page,text,target=page.home) {
+  const event=new page.dom.window.Event('paste',{bubbles:true,cancelable:true})
+  Object.defineProperty(event,'clipboardData',{value:{files:[],getData:()=>text}})
+  target.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+test('Tide keeps materials on the current recording, including delayed transcript updates',async()=>{
+  const page=runPage(true,async()=>[{path:'/clips',directory:true}])
+  const {document,dom,home}=page
+  const requests=[]
+  const c=new TideOutlineController({document,request:async(op,value)=>{
+    requests.push([op,value])
+    if(op==='start')return {id:'voice'}
+    if(op==='finish')return {text:'剪视频',saved:true}
+    return {noop:true}
+  }})
   try {
-    const form = document.getElementById('tide-composer')
-    const field = document.getElementById('tide-draft')
-    assert.equal(form.hidden, false)
-    assert.equal(field.type, 'text')
-    const attach = document.getElementById('tide-pick-file')
-    const send = document.getElementById('tide-send')
-    assert.deepEqual([...field.parentElement.children], [attach, field, send])
-    for (const button of [attach, send]) {
-      assert.equal(button.hidden, true)
-      assert.equal(button.textContent.trim(), '')
-      assert.ok(button.getAttribute('aria-label'))
-      assert.ok(button.querySelector('svg use'))
-    }
-    field.focus()
-    assert.equal(attach.hidden, false)
-    assert.equal(send.hidden, false)
-    assert.equal(send.disabled, true)
-    const file = new dom.window.File(['example'], '👩‍💻1234567-extra.txt', { type: 'text/plain' })
-    const folder = new dom.window.File([], 'my files')
-    const drop = new dom.window.Event('drop', { bubbles: true, cancelable: true })
-    Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], items: [
-      { kind: 'file', webkitGetAsEntry: () => ({ isDirectory: false }) },
-      { kind: 'file', webkitGetAsEntry: () => ({ isDirectory: true }) },
-    ], files: [file, folder] } })
-    const over = new dom.window.Event('dragover', { bubbles: true, cancelable: true })
-    Object.defineProperty(over, 'dataTransfer', { value: drop.dataTransfer })
-    home.dispatchEvent(over)
-    assert.equal(over.defaultPrevented, true)
-    assert.equal(drop.dataTransfer.dropEffect, 'copy')
-    assert.equal(form.hasAttribute('data-drop'), true)
-    home.dispatchEvent(drop)
-    assert.equal(drop.defaultPrevented, true)
-    assert.equal(form.hasAttribute('data-drop'), false)
-    assert.equal(document.activeElement, field)
-    const rail = document.getElementById('tide-files')
-    assert.deepEqual(Array.from(rail.querySelectorAll('span'), label => label.textContent), ['👩‍💻1234567…', 'my files/'])
-    assert.deepEqual(Array.from(rail.querySelectorAll('span'), label => label.title), [file.name, 'my files/'])
-    assert.equal(rail.querySelector('button').getAttribute('aria-label'), `移除 ${file.name}`)
-    field.value = '一段测试文字'
-    field.dispatchEvent(new dom.window.Event('input'))
-    const card = document.createElement('div')
-    card.setAttribute('data-tide-draft-target', '')
-    root.append(card)
-    let accepted = false
-    let transfers = 0
-    card.addEventListener('dsh:tide-draft', ({ detail }) => {
-      transfers++
-      assert.equal(detail.text, '一段测试文字')
-      assert.deepEqual(Array.from(detail.files), [file, folder])
-      assert.equal(detail.directories.size, 1)
-      assert.equal(detail.directories.has(folder), true)
-      detail.respond(accepted ? null : '暂时不可添加')
-    })
-    const enter = options => field.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', ...options }))
-    enter({ isComposing: true })
-    assert.equal(transfers, 0)
-    enter()
-    assert.equal(home.hidden, false)
-    assert.equal(field.value, '一段测试文字')
-    assert.match(document.getElementById('tide-compose-status').textContent, /暂时不可添加/)
-    accepted = true
-    enter()
-    assert.equal(transfers, 2)
-    assert.equal(home.hidden, true)
-    assert.equal(field.value, '')
-    assert.equal(document.getElementById('tide-files').hidden, true)
-  } finally { dom.window.close() }
+    const field=document.getElementById('tide-draft')
+    assert.equal(paste(page,'https://example.org',field),false)
+    assert.equal(paste(page,'https://example.org'),true)
+    await tick()
+    c.start({})
+    await tick()
+    const run=c.run
+    document.getElementById('tide-pick-file').click()
+    await tick()
+    c.update(run,'剪视频',false,{semanticEnd:3})
+    field.value='控制在30秒';field.dispatchEvent(new dom.window.Event('input'))
+    field.form.requestSubmit()
+    await tick()
+    assert.equal(c.run,run)
+    assert.equal(home.hidden,false)
+    assert.deepEqual(run.materials.map(x=>x.kind),['链接','文件夹','文字'])
+    assert.match(c.references.textContent,/clips/u)
+    assert.match(requests.filter(([op])=>op==='report').at(-1)[1].text,/控制在30秒/u)
+    await c.finish(run)
+    assert.equal(requests.find(([op])=>op==='finish')[1].materials.length,3)
+    assert.equal(document.getElementById('tide-files').hidden,true)
+    assert.match(c.references.textContent,/example.org/u)
+    c.start({})
+    assert.equal(c.run.materials.length,0)
+  } finally {await c.dispose();dom.window.close()}
 })
 
-test('focus reveals icon actions and the native picker adds only local paths', async () => {
-  const selection = [{ path: '/Users/me/潮汐项目设计资料归档', directory: true }, { path: '/Users/me/a.txt', directory: false }]
-  const { document: d, dom, root, back } = runPage(true, async () => selection)
-  const settle = () => new Promise(resolve => setImmediate(resolve))
+test('drop, deduplicate, remove and submit without handing off to the workspace',async()=>{
+  const page=runPage()
+  const {document,home,dom}=page
+  const calls=[]
+  dom.window.__DSH_HOST_PATHS__={pathFor:file=>'/local/'+file.name}
+  const c=new TideOutlineController({document,request:async(op,data)=>{
+    calls.push([op,data])
+    if(op==='input')return {id:'typed'}
+    return {noop:true}
+  }})
   try {
-    const field = d.getElementById('tide-draft')
-    const attach = d.getElementById('tide-pick-file')
-    const send = d.getElementById('tide-send')
-    assert.equal(attach.hidden, true)
-    field.focus()
-    assert.equal(attach.hidden, false)
-    attach.click()
-    await settle()
-    const labels = Array.from(d.querySelectorAll('#tide-files li span'))
-    assert.deepEqual(labels.map(label => label.textContent), ['潮汐项目设计资料…/', 'a.txt'])
-    assert.deepEqual(labels.map(label => label.title), ['潮汐项目设计资料归档/', 'a.txt'])
-    const card = d.createElement('div')
-    card.setAttribute('data-tide-draft-target', '')
-    root.append(card)
-    let received
-    card.addEventListener('dsh:tide-draft', ({ detail }) => { received = detail; detail.respond(null) })
-    d.getElementById('tide-send').click()
-    assert.equal(received.send, true)
-    assert.equal(received.files.length, 0)
-    assert.deepEqual(Array.from(received.pickedItems, item => ({ ...item })), selection)
-    back.click()
-    await settle()
-    assert.equal(attach.hidden, true)
-    assert.equal(send.hidden, true)
-  } finally { await settle(); dom.window.close() }
+    const files=[new dom.window.File(['x'],'a.mp4')]
+    for(const type of ['dragover','drop','drop']){
+      const event=new dom.window.Event(type,{bubbles:true,cancelable:true})
+      Object.defineProperty(event,'dataTransfer',{value:{files,types:['Files'],getData:()=>''}})
+      home.dispatchEvent(event)
+      assert.equal(event.defaultPrevented,true)
+      await tick()
+    }
+    assert.equal(document.querySelectorAll('#tide-files li').length,1)
+    document.querySelector('#tide-files button').click()
+    assert.equal(document.getElementById('tide-files').hidden,true)
+    paste(page,'/clips/film.mp4')
+    await tick()
+    paste(page,'整理素材')
+    document.getElementById('tide-composer').requestSubmit()
+    await tick()
+    assert.equal(home.hidden,false)
+    assert.equal(c.run.id,'typed')
+    assert.equal(calls[0][1].materials[0].path,'/clips/film.mp4')
+    assert.equal(calls[1][1].text,'整理素材')
+  } finally {await c.dispose();dom.window.close()}
 })
 
 test('desktop response adds the landing only to the application entry and retains its boot injection', async () => {
@@ -418,4 +398,151 @@ test('desktop response adds the landing only to the application entry and retain
     assert.equal(await (await serveWebDocument(new Request('dsh-app://app/asset.js'), root, landing)).text(), 'asset')
     assert.doesNotMatch(await (await serveWebDocument(new Request('dsh-app://shell/index.html'), root)).text(), /id="tide-home"/u)
   } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('a picker finishing after a recording cannot attach to the next input',async()=>{
+  let resolve
+  const page=runPage(true,()=>new Promise(done=>{resolve=done}))
+  const c=new TideOutlineController({document:page.document,request:async op=>op==='start'?{id:'record'}:{text:''}})
+  try {
+    c.start({})
+    page.document.getElementById('tide-pick-file').click()
+    await c.finish(c.run)
+    c.start({})
+    resolve([{path:'/private/old.mov'}])
+    await tick()
+    assert.deepEqual(c.run.materials,[])
+    assert.match(page.document.getElementById('tide-compose-status').textContent,/输入已切换/u)
+  } finally {await c.dispose();page.dom.window.close()}
+})
+
+test('clipboard image bytes stay out of reports and dropping a folder on a task targets only that job',async()=>{
+  const page=runPage()
+  const {document,home,dom}=page
+  const calls=[]
+  const job={id:'video',task:{title:'旅行剪辑'},state:'done',updated:1}
+  dom.window.__DSH_TIDE_ITEMS_PICKER__={resolve:async input=>typeof input==='string'?
+    {path:input,directory:true}:{path:'/local/paste.png',thumbnail:'data:image/png;base64,AAAA'}}
+  dom.window.__DSH_HOST_PATHS__={pathFor:file=>file.type?'':'/local/materials'}
+  const c=new TideOutlineController({document,managed:true,request:async(op,data)=>{
+    calls.push([op,data])
+    if(op==='desk') return {jobs:[job],revision:1,previews:[]}
+    if(op==='start') return {id:'record'}
+    return {noop:true}
+  }})
+  try {
+    await tick()
+    c.start({})
+    await tick()
+    const pasteEvent=new dom.window.Event('paste',{bubbles:true,cancelable:true})
+    Object.defineProperty(pasteEvent,'clipboardData',{value:{files:[{type:'image/png',size:4,arrayBuffer:async()=>new ArrayBuffer(4)}],getData:()=>''}})
+    home.dispatchEvent(pasteEvent)
+    await tick()
+    assert.equal(c.run.materials[0].kind,'图片')
+    assert.equal(document.querySelectorAll('#tide-files img').length,1)
+    c.update(c.run,'帮我整理',false,{semanticEnd:4})
+    await tick()
+    const report=calls.find(([op])=>op==='report')
+    assert.doesNotMatch(JSON.stringify(report),/base64|thumbnail/u)
+    const drop=new dom.window.Event('drop',{bubbles:true,cancelable:true})
+    Object.defineProperty(drop,'dataTransfer',{value:{files:[{type:''}],types:['Files'],getData:()=>''}})
+    c.desk.toggle.click()
+    document.querySelector('.desk-job').dispatchEvent(drop)
+    await tick()
+    const request=calls.find(([,value])=>value.action==='materials')[1]
+    assert.equal(request.id,'video')
+    assert.equal(request.materials[0].kind,'文件夹')
+    assert.equal(c.run.materials.length,1)
+    assert.equal(home.hidden,false)
+  } finally {await c.dispose();dom.window.close()}
+})
+
+test('folder-only send collapses the floating composer and carries the reference into exactly one recording',async()=>{
+  const page=runPage(true,async()=>[{path:'/local/旅行素材',directory:true}])
+  const {document,dom}=page
+  const calls=[]
+  const c=new TideOutlineController({document,request:async(op,value)=>{
+    calls.push([op,structuredClone(value)])
+    if(op==='start' || op==='input') return {id:op}
+    if(op==='finish') return {saved:true,text:'剪一条短片'}
+    return {noop:true}
+  }})
+  try {
+    const form=document.getElementById('tide-composer')
+    const status=document.getElementById('tide-compose-status')
+    const send=document.getElementById('tide-send')
+    const attached=document.getElementById('tide-attached')
+    const field=document.getElementById('tide-draft')
+    assert.equal(form.hasAttribute('data-filled'),false)
+    assert.equal(send.disabled,true)
+    assert.doesNotMatch(outlineStyles,/--tide-input-clearance/u)
+    document.getElementById('tide-pick-file').click()
+    await tick()
+    assert.equal(status.hidden,true)
+    assert.equal(field.value,'')
+    assert.equal(send.disabled,false)
+    send.click()
+    await tick()
+    assert.deepEqual(calls.map(x=>x[0]),['input'])
+    assert.equal(calls[0][1].text,'')
+    assert.equal(calls[0][1].materials[0].path,'/local/旅行素材')
+    assert.equal(status.textContent,'')
+    assert.equal(attached.hidden,false)
+    assert.equal(form.hasAttribute('data-filled'),false)
+    assert.equal(send.disabled,true)
+    c.start({})
+    await tick()
+    c.update(c.run,'剪一条短片',false,{semanticEnd:5})
+    await tick()
+    assert.equal(calls.find(([op])=>op==='report')[1].materials[0].path,'/local/旅行素材')
+    assert.equal(c.run.materials.length,1)
+    assert.equal(page.home.hidden,false)
+    await c.finish(c.run)
+    c.start({})
+    assert.equal(c.run.materials.length,0)
+  } finally { await c.dispose();dom.window.close() }
+})
+
+test('while recording, send links directly to that recording and removal leaves no banner',async()=>{
+  const page=runPage(true,async()=>[{path:'/clips',directory:true}])
+  const {document,dom}=page
+  const calls=[]
+  const c=new TideOutlineController({document,request:async(op,value)=>{
+    calls.push([op,structuredClone(value)])
+    return {id:'live-id'}
+  }})
+  try {
+    c.start({})
+    const run=c.run
+    document.getElementById('tide-pick-file').click()
+    await tick()
+    document.getElementById('tide-send').click()
+    await tick()
+    assert.deepEqual(calls.map(x=>x[0]),['start','materials'])
+    assert.equal(calls[1][1].id,'live-id')
+    assert.equal(calls[1][1].materials[0].path,'/clips')
+    assert.equal(c.run,run)
+    assert.equal(run.finishing,false)
+    assert.match(c.references.textContent,/clips/u)
+    document.getElementById('tide-attached').click()
+    document.querySelector('#tide-files button').click()
+    assert.equal(run.materials.length,0)
+    assert.equal(document.getElementById('tide-compose-status').textContent,'')
+    assert.equal(document.getElementById('tide-composer').hasAttribute('data-filled'),false)
+  } finally { await c.dispose();dom.window.close() }
+})
+
+test('failed attachment-only submission remains retryable without sending a synthetic message',async()=>{
+  const page=runPage()
+  const c=new TideOutlineController({document:page.document,request:async()=>{throw new Error('offline')}})
+  try {
+    paste(page,'https://example.org/clip')
+    await tick()
+    const send=page.document.getElementById('tide-send')
+    send.click()
+    await tick()
+    assert.equal(send.disabled,false)
+    assert.equal(page.document.querySelectorAll('#tide-files li').length,1)
+    assert.equal(page.document.getElementById('tide-compose-status').hidden,false)
+  } finally {await c.dispose();page.dom.window.close()}
 })

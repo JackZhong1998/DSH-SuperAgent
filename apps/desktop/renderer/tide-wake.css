@@ -23,6 +23,3 @@
 #tide-voice-panel .voice-test dl{display:grid;grid-template-columns:1fr minmax(0,1fr);gap:5px 10px;font-size:12px}
 #tide-voice-panel .voice-test :is(dt,dd){margin:0;overflow-wrap:anywhere}
 #tide-voice-panel .test-history ol{padding-inline-start:22px;font-size:12px}
-#tide-voice-bar{position:fixed;z-index:1050;right:86px;top:max(54px,calc(var(--dsh-frame-top-clearance,0px) + 12px));max-width:calc(100vw - 180px);font:12px/1.5 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;color:#606772}
-#tide-recording{position:fixed;z-index:1050;bottom:calc(var(--tide-input-clearance,48px) + 8px);left:50%;transform:translateX(-50%);max-width:calc(100% - 40px);font:14px/1.6 -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;color:#505660}
-@media(max-width:600px){#tide-voice-bar .voice-summary{display:none}}

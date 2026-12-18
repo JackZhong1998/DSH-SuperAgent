@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 const WORD_EDGE = /[A-Za-z\p{N}]/u
 const MAX_PENDING_SPEECH = 16000 * 300
 
@@ -7,8 +8,15 @@ export class LiveTranscript {
     Object.assign(this, { transcribe, signal, maxSegmentSamples, changed })
     this.pending = []; this.pendingSize = 0; this.queue = []; this.queuedSize = 0
     this.text = ''; this.revision = 0
+    this.semanticEnd = 0; this.deepEnd = 0; this.speaking = false
   }
-  snapshot() { return { text: this.text, revision: this.revision, transcribing: !!this.job, error: this.error } }
+  snapshot() { return { text: this.text, speaking: this.speaking, semanticEnd: this.semanticEnd, deepEnd: this.deepEnd, revision: this.revision, transcribing: !!this.job, error: this.error } }
+  activity(speaking) {
+    if (this.speaking === speaking) return
+    this.speaking = speaking
+    if (speaking) this.deepEnd = 0
+    this.changed(this.snapshot())
+  }
   append(regions) {
     if (this.signal.aborted) return
     for (const region of regions) {
@@ -40,9 +48,26 @@ export class LiveTranscript {
     if (boundary === null) return
     this.submit(boundary)
   }
+  /** Capture the exact ASR batch before later speech can enter the queue. */
+  checkpoint(boundary) {
+    this.submit(boundary)
+    const batch = this.tail
+    return (mode, current = () => true) => {
+      const publish = () => {
+        if (this.signal.aborted || !current()) return
+        const key = mode === 'deep' ? 'deepEnd' : 'semanticEnd'
+        if (!batch || batch.offset <= this[key]) return
+        this[key] = batch.offset
+        this.changed(this.snapshot())
+      }
+      if (batch && batch.offset === undefined) batch.listeners.push(publish)
+      else publish()
+    }
+  }
   enqueue(chunks) {
     const size = chunks.reduce((sum, samples) => sum + samples.length, 0)
-    this.queue.push({ chunks, size }); this.queuedSize += size
+    this.tail = { listeners: [] }
+    this.queue.push({ chunks, size, marker: this.tail }); this.queuedSize += size
     if (this.job) return
     this.job = this.drain(); this.changed(this.snapshot())
   }
@@ -50,11 +75,19 @@ export class LiveTranscript {
     await Promise.resolve() // Publish the in-flight state before the first request.
     try {
       while (this.queue.length && !this.signal.aborted) {
-        const { chunks, size } = this.queue.shift(); this.queuedSize -= size
+        const { chunks, size, marker } = this.queue.shift(); this.queuedSize -= size
         const batch = new Float32Array(size); let offset = 0
         for (const samples of chunks) { batch.set(samples, offset); offset += samples.length }
         try {
-          const text = (await this.transcribe(batch, this.signal)).trim()
+          let text
+          try {
+            text = (await this.transcribe(batch, this.signal)).trim()
+          } catch (error) {
+            if (!['service-unavailable','service-error','timeout'].includes(error?.code ?? error?.message)) throw error
+            // Keep the batch in place so a retry cannot reorder or duplicate later speech.
+            await delay(350, undefined, {signal:this.signal})
+            text = (await this.transcribe(batch, this.signal)).trim()
+          }
           if (this.signal.aborted) break
           if (text) {
             const space = WORD_EDGE.test(this.text.at(-1) ?? '') && WORD_EDGE.test(text[0])
@@ -66,6 +99,8 @@ export class LiveTranscript {
             this.error ??= typeof code === 'string' && /^[a-z_-]+$/.test(code) ? code : 'voice_processing_failed'
           }
         }
+        marker.offset = this.text.length
+        for (const publish of marker.listeners.splice(0)) publish()
         if (!this.signal.aborted) this.changed(this.snapshot())
       }
     } finally {

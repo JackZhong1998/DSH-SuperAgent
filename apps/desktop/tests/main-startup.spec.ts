@@ -20,7 +20,6 @@ import { runOperationReportJob } from '../src/operation-report-job.ts'
 type InvokeEvent = { sender?: unknown; senderFrame: { url: string } }
 type InvokeHandler = (event: InvokeEvent, ...args: unknown[]) => unknown
 
-vi.mock('../src/floating-orb.ts', () => ({ DesktopFloatingOrb: class { bind() {} sync() {} dispose() {} } }))
 vi.mock('../src/wake-detection.ts', () => ({ installLocalWake: vi.fn(async () => ({ dispose: vi.fn(async () => {}) })) }))
 
 const fileDrag = vi.hoisted(() => ({ dispose: vi.fn<() => Promise<void>>(), install: vi.fn() }))
@@ -1826,6 +1825,29 @@ describe('desktop main startup', () => {
     host.exited.resolve()
     await harness.quitCompleted.promise
     expect(harness.trays[0]!.destroy).toHaveBeenCalledOnce()
+  })
+
+  it('keeps voice wake in the primary window without creating a background window', async () => {
+    await readyWorkspace()
+    const window = harness.windows[0]!
+    const count = harness.windows.length
+    window.close()
+    window.visible = false
+    window.emit('hide')
+    expect(window.webContents.send).toHaveBeenCalledWith(DESKTOP_IPC.wakeBackground, true)
+    expect(harness.windows).toHaveLength(count)
+    window.visible = true
+    window.emit('show')
+    expect(window.webContents.send).toHaveBeenCalledWith(DESKTOP_IPC.wakeBackground, false)
+    window.minimized = true
+    window.emit('minimize')
+    expect(harness.windows).toHaveLength(count)
+    window.minimized = false
+    window.emit('restore')
+    expect(window.webContents.send.mock.calls.filter(([channel]) => channel === DESKTOP_IPC.wakeBackground)).toEqual([
+      [DESKTOP_IPC.wakeBackground, true], [DESKTOP_IPC.wakeBackground, false],
+      [DESKTOP_IPC.wakeBackground, true], [DESKTOP_IPC.wakeBackground, false],
+    ])
   })
 
   it('routes closing through the tray confirmation and keeps the Host running', async () => {

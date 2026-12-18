@@ -14,8 +14,6 @@ describe('desktop tide landing', () => {
     expect(html).toContain('<body data-tide-home-active data-tide-locale="zh">')
     expect(html).toContain('<div inert id="root"></div>')
     expect(html).toContain('assets/app.js')
-    expect(html).toContain('src="/tide-orb.js"')
-    expect(html).toContain('href="/tide-orb.css"')
     expect(html).toContain('切换到工作台')
     expect(html).toContain('background: var(--tide-paper)')
     expect(html).not.toContain('--tide-zenith')

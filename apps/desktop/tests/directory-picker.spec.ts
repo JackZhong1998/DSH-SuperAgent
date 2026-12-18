@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { DESKTOP_IPC } from '../src/ipc.ts'
 
 const electron = vi.hoisted(() => ({
-  handle: vi.fn<(channel: string, handler: (event: IpcMainInvokeEvent) => Promise<string | null>) => void>(),
+  handle: vi.fn<(channel: string, handler: (event: IpcMainInvokeEvent, value?: unknown) => Promise<string | null>) => void>(),
   showOpenDialog: vi.fn<(window: BrowserWindow, options: unknown) => Promise<OpenDialogReturnValue>>(),
 }))
 vi.mock('electron', () => ({ ipcMain: { handle: electron.handle }, dialog: electron }))
@@ -57,6 +57,11 @@ describe('Desktop directory picker', () => {
     try {
       const file = join(workspace, 'notes.txt')
       await writeFile(file, 'test')
+      const resolve = electron.handle.mock.calls.find(([name]) => name === DESKTOP_IPC.tideMaterial)![1]
+      await expect(resolve(f.event, workspace)).resolves.toMatchObject({ path: workspace, directory: true })
+      await expect(resolve(f.event, file)).resolves.toMatchObject({ path: file, directory: false })
+      await expect(resolve(f.event, '../relative')).rejects.toThrow()
+      await expect(resolve({ ...f.event, senderFrame: {} } as IpcMainInvokeEvent, file)).rejects.toThrow('unowned renderer')
       const handler = electron.handle.mock.calls.find(([name]) => name === DESKTOP_IPC.tideItemsPick)![1]
       electron.showOpenDialog.mockResolvedValue({ canceled: false, filePaths: [file, workspace] })
       await expect(handler(f.event)).resolves.toEqual([{ path: file, directory: false }, { path: workspace, directory: true }])

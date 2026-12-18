@@ -35,7 +35,9 @@ test('voice diagnostics backs out one level and closing the sheet restores the g
   home.insertAdjacentHTML('afterbegin','<input value="my draft">')
   const tick=()=>new Promise(r=>setImmediate(r))
   try{
-    await c.ready;g.button.click();g.voiceButton.click();await tick()
+    await c.ready;g.button.click()
+    assert.equal(g.panel.querySelector('[data-page="orb"]'),null)
+    g.voiceButton.click();await tick()
     assert.equal(g.sheet.page,'voice');assert.equal(g.panel.contains(c.panel),true);assert.equal(home.hidden,false)
     await c.openTest();assert.equal(g.sheet.title.textContent,'测试唤醒')
     await c.startTest()
@@ -52,13 +54,13 @@ const original={MutationObserver:globalThis.MutationObserver,CustomEvent:globalT
 // DOM constructors belong to the document in real Chromium; fixtures provide equivalent classes.
 globalThis.MutationObserver=class {observe(){}disconnect(){}}
 
-test('floating wake starts the retained microphone without opening the primary and rearms registered background listening',async()=>{
+test('background voice wake rearms listening after processing',async()=>{
   const {dom,controller:c,calls}=fixture(true)
   globalThis.CustomEvent=dom.window.CustomEvent
   try{
     await c.ready;c.onBackground(true);await new Promise(resolve=>setImmediate(resolve))
-    await c.startRecordingFromFloating();assert.equal(c.mode,'recording');assert.equal(dom.window.document.body.hasAttribute('data-tide-background'),true)
-    c.finishRecording('orb-button');assert.equal(c.mode,'idle');assert.equal(c.processing,true)
+    c.beginRecording(new Float32Array(100),'verified-wake');assert.equal(c.mode,'recording');assert.equal(dom.window.document.body.hasAttribute('data-tide-background'),true)
+    c.finishRecording('keyboard');assert.equal(c.mode,'idle');assert.equal(c.processing,true)
     dom.window.document.getElementById('tide-home').hidden=true
     dom.window.document.dispatchEvent(new dom.window.CustomEvent('tide:processing-complete'));await new Promise(resolve=>setImmediate(resolve))
     assert.equal(c.mode,'listening');assert.ok(calls.some(v=>v.method==='enable'))
@@ -97,6 +99,8 @@ test('dual match starts PCM capture, end releases mic without playback or downlo
     bridge.audio=async()=>({kind:'rejected'})
     c.onSamples(new Float32Array(1280).fill(.1));await new Promise(resolve=>setImmediate(resolve))
     assert.equal(c.mode,'listening');assert.equal(c.recordPanel.hidden,true)
+    assert.equal(c.standby.hidden,false)
+    assert.equal(c.presence.textContent,'')
     bridge.audio=async()=>({kind:'accepted',recordingStartSample:1800,verificationMs:23})
     let started=false,completed
     dom.window.document.addEventListener('tide:recording-start',()=>started=true)
@@ -105,7 +109,11 @@ test('dual match starts PCM capture, end releases mic without playback or downlo
     assert.equal(c.mode,'recording');assert.equal(started,true);assert.equal(c.recordedSize,760)
     for(let i=0;i<125;i++)c.onSamples(new Float32Array(16000))
     assert.equal(c.mode,'recording');assert.equal(completed,undefined)
-    c.onSamples(new Float32Array(1600).fill(.3));c.finishRecording()
+    assert.equal(c.standby.hidden,true)
+    assert.match(c.presence.textContent,/^录音中 02:05$/u)
+    c.onSamples(new Float32Array(1600).fill(.3));assert.equal(c.stopButton.hidden,false)
+    dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape'}))
+    assert.match(c.presence.textContent,/整理中/u)
     assert.equal(c.mode,'idle');assert.equal(c.recordPanel.hidden,true)
     assert.equal(completed.source,'verified-wake');assert.equal(completed.audioSeconds,125+(760+1600)/16000)
     assert.equal(c.recordPanel.querySelector('audio,button'),null)
@@ -263,7 +271,7 @@ test('launch automatically listens and completed processing rearms the next wake
   const {dom,controller:c,calls}=fixture(true)
   try{
     await c.ready;assert.equal(c.mode,'listening');assert.equal(c.bar.querySelector('button'),null)
-    c.beginRecording(new Float32Array(100),'verified-wake');c.finishRecording('orb-button')
+    c.beginRecording(new Float32Array(100),'verified-wake');c.finishRecording('keyboard')
     assert.equal(c.processing,true);assert.equal(c.mode,'idle')
     dom.window.document.dispatchEvent(new dom.window.CustomEvent('tide:processing-complete'))
     await new Promise(r=>setImmediate(r));assert.equal(c.processing,false);assert.equal(c.mode,'listening')
@@ -417,3 +425,31 @@ test('wake test uses only the keyword detector and never starts speech transcrip
   }finally{await c.shutdown();dom.window.close()}
 })
 test.after(()=>{globalThis.MutationObserver=original.MutationObserver;globalThis.CustomEvent=original.CustomEvent})
+
+test('Space belongs to speech on focused controls, including shadow buttons, but not in script editors',async()=>{
+  const {dom,controller:c}=fixture()
+  const {document,KeyboardEvent}=dom.window
+  const home=document.getElementById('tide-home')
+  const shadow=home.appendChild(document.createElement('div')).attachShadow({mode:'open'})
+  const button=shadow.appendChild(document.createElement('button'))
+  const editor=shadow.appendChild(document.createElement('textarea'))
+  const press=el=>['keydown','keyup'].map(type=>el.dispatchEvent(new KeyboardEvent(type,{code:'Space',key:' ',composed:true,cancelable:true,bubbles:true})))
+  try {
+    await c.ready
+    let starts=0,keys=0
+    document.addEventListener('tide:recording-start',()=>starts++)
+    button.onkeydown=button.onkeyup=()=>keys++
+    editor.focus()
+    assert.deepEqual(press(editor),[true,true])
+    assert.equal(c.lastSpace,undefined)
+    button.focus()
+    assert.deepEqual(press(button),[false,false])
+    assert.deepEqual(press(button),[false,false])
+    await new Promise(r=>setImmediate(r))
+    assert.equal(starts,1)
+    assert.equal(keys,0)
+    assert.equal(c.mode,'recording')
+    home.hidden=true
+    assert.deepEqual(press(button),[true,true])
+  }finally{await c.shutdown();dom.window.close()}
+})

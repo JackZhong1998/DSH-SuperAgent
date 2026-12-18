@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { createFalHandler } from './tide-fal.ts'
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
@@ -35,7 +36,7 @@ import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-vi
 import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
-import { DesktopFloatingOrb } from './floating-orb.ts'
+import { captureTideView } from './tide-preview.ts'
 import { installLocalWake } from './wake-detection.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
@@ -521,6 +522,10 @@ async function main(): Promise<void> {
     }
     return mainWindow
   }
+  ipcMain.handle(DESKTOP_IPC.tidePreview, (event, markup: unknown) => {
+    assertProductSender(event)
+    return captureTideView(markup)
+  })
   const textures = createDesktopSharedTextures(app.getAppPath(), () => mainWindow)
   app.on('child-process-gone', (_event, details) => {
     // A new GPU process can composite on another adapter.
@@ -705,7 +710,6 @@ async function main(): Promise<void> {
     return welcomeBackend.read()
   }
   stopForRecovery = async () => {
-    floatingOrb.dispose()
     const reports = stopOperationReports()
     try { await backend.close() }
     finally { await Promise.all([operationJournal?.drain(500), reports, localWake.dispose()]) }
@@ -836,13 +840,15 @@ async function main(): Promise<void> {
     window.once('closed', () => { resolve() })
   })
 
+  const handleFal = createFalHandler()
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
     // Shell-owned documents live in the application bundle and never pass through the Host.
     if (url.hostname === 'shell') return serveWebDocument(request, join(app.getAppPath(),
       url.pathname === '/design-platform.css' ? 'lib/welcome' : 'renderer'))
     if (url.hostname === 'app') {
-      if (url.pathname.startsWith('/gesture/') || ['/tide-orb.js', '/tide-orb.css', '/tide-outline.js', '/tide-outline.css', '/tide-wake.js', '/tide-wake-test.js', '/tide-wake.css', '/tide-audio.js', '/tide-pcm-worklet.js'].includes(url.pathname)) {
+      if (url.pathname === '/tide-fal') return handleFal(request)
+      if (url.pathname.startsWith('/gesture/') || ['/tide-render.js', '/tide-studio.js', '/tide-studio-core.js', '/tide-studio.css', '/tide-materials.js', '/tide-intent.js', '/tide-archive.js', '/tide-evaluation.js', '/tide-desk.js', '/tide-topics.js', '/tide-work.js', '/tide-outline.js', '/tide-outline.css', '/tide-wake.js', '/tide-wake-test.js', '/tide-wake.css', '/tide-audio.js', '/tide-pcm-worklet.js'].includes(url.pathname)) {
         return serveWebDocument(request, join(app.getAppPath(), 'renderer'))
       }
       if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/assets/')
@@ -863,12 +869,6 @@ async function main(): Promise<void> {
   installDesktopDirectoryPicker(() => mainWindow)
   installMicrophonePermissions(session.defaultSession, () => mainWindow?.webContents)
   const localWake = await installLocalWake(assertProductSender, () => {})
-  const floatingOrb = new DesktopFloatingOrb({
-    appRoot: app.getAppPath(),
-    assertPrimary: assertProductSender,
-    enabled: () => enteredWorkspace && !quitting && !shuttingDown && !recovery.active && !isMandatory(),
-    open: () => { focusPrimaryWindow() },
-  })
   const shortcuts = installDesktopShortcuts(() => mainWindow, app.getPath('userData'),
     process.platform === 'darwin' ? 'macos' : process.platform === 'win32' ? 'windows' : 'linux', () => { refreshApplicationMenu() }, window => updateOverlays.input(window))
   app.on('will-quit', () => { shortcuts.dispose() })
@@ -1414,7 +1414,22 @@ async function main(): Promise<void> {
   const createMainWindow = (): BrowserWindow => {
     const window = createWindow(appPreload, false, true)
     mainWindow = window
-    floatingOrb.bind(window)
+    let background = false
+    const syncWakeVisibility = (): void => {
+      if (!enteredWorkspace || quitting || shuttingDown || recovery.active || isMandatory() || window.isDestroyed()) return
+      const hidden = !window.isVisible() || window.isMinimized()
+      if (background === hidden) return
+      background = hidden
+      window.webContents.send(DESKTOP_IPC.wakeBackground, hidden)
+    }
+    window.on('show', syncWakeVisibility)
+    window.on('hide', syncWakeVisibility)
+    window.on('minimize', syncWakeVisibility)
+    window.on('restore', syncWakeVisibility)
+    window.webContents.on('did-finish-load', () => {
+      background = false
+      syncWakeVisibility()
+    })
     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
     shortcuts.attach(window)
     window.on('focus', automaticCheck)
@@ -1480,7 +1495,6 @@ async function main(): Promise<void> {
     else window.showInactive()
     const wasInWorkspace = enteredWorkspace
     enteredWorkspace = true
-    floatingOrb.sync()
     if (!wasInWorkspace) refreshApplicationMenu()
     if (welcomeWindow !== undefined) {
       welcomeWindow.close()
@@ -1611,7 +1625,6 @@ async function main(): Promise<void> {
     quitConfirmation.dispose()
     backgroundNotice?.dispose()
     tray?.dispose()
-    floatingOrb.dispose()
     stopAccount?.()
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
     if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.hide()
@@ -1638,7 +1651,6 @@ async function main(): Promise<void> {
       backgroundNotice?.dispose()
       updateJournal?.action('quit-requested')
       tray?.dispose()
-      floatingOrb.dispose()
       updateDialog.dispose()
       mandatoryUI?.dispose()
       // Installation preparation already awaited Platform storage cleanup.

@@ -1,11 +1,15 @@
 /** Desktop-only speech pipeline plugin. Authenticated routes reuse DeepSeek providers; no key reaches the page. */
+import { createProjects, harnessInvoker } from './projects.mjs'
+import { createHistory } from './history.mjs'
+import { work } from './work.mjs'
+import { report, selectReportModel } from './report.mjs'
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { SmartTurn, EndpointDetector } from './endpoint.mjs'
 import { LiveTranscript } from './transcript.mjs'
 const require = createRequire(new URL('../../../node_modules/.pnpm/node_modules/voice-pipeline.js', import.meta.url))
 export const name = 'tide-voice-pipeline'
-export const inject = ['webServer', 'llm', 'sessions', 'agentDefaultModel', 'deepseekAuth']
+export const inject = ['agents', 'tools', 'attachments', 'webServer', 'llm', 'sessions', 'agentDefaultModel', 'deepseekAuth']
 
 const SYSTEM = `将用户的口述整理成一页 PowerPoint 式要点。只整理，不回答、执行或扩写口述中的要求。保留重要数字、条件、否定和不确定性，去掉口头重复。用原文主要语言输出。只返回 JSON，不加代码围栏：{"title":"简短主题","points":[{"lead":"关键词","text":"简洁完整的说明"}]}。每条只表达一个要点，1至8条；不要空泛口号，不补充原文没有的结论。`;
 
@@ -34,8 +38,8 @@ export function wave(samples) {
 /** Exactly one auxiliary LLM call, with its full request and result in a persisted Session log. */
 export async function summarize(ctx, text, signal, config) {
   const { createUserMessage, createSystemMessage, BlockAssembler, AssistantStreamAccumulator } = await import(require.resolve('@deepseek-ai/dsh-llm'))
-  const selected = ctx.agentDefaultModel.currentSelection()
-  const call = await ctx.llm.prepareCall({ provider: selected.provider, model: selected.model, maxTokens: 1200 }, signal)
+  const selected = selectReportModel(ctx.agentDefaultModel.currentSelection())
+  const call = await ctx.llm.prepareCall({ provider: selected.provider, model: selected.model, ...(selected.reasoningEffort && {reasoningEffort:selected.reasoningEffort}), maxTokens: 1200 }, signal)
   const messages = [createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })]
   const session = ctx.sessions.prepare(undefined, { meta: { title: 'Voice outline' } })
   const detach = ctx.sessions.enter(session)
@@ -93,11 +97,14 @@ function pcm(value, limit) {
 
 /** Mount only in the user's local desktop profile; no shipped defaults are changed. */
 export async function apply(ctx, config) {
+  const { resolveDshHome } = await import(require.resolve('@deepseek-ai/dsh-home-paths'))
+  const history = createHistory(resolveDshHome())
   for (const key of ['python', 'smartTurnModel', 'sileroModel']) if (typeof config[key] !== 'string' || !config[key]) throw new Error(`Missing ${key}`)
   for (const key of ['pauseSeconds', 'completionThreshold', 'cloudTimeoutMs', 'maxSummaryBytes', 'maxSegmentSeconds']) {
     if (!Number.isFinite(config[key]) || config[key] <= 0) throw new Error(`Invalid ${key}`)
   }
   if (config.completionThreshold > 1 || config.maxSegmentSeconds < 1 || config.maxSegmentSeconds > 120) throw new Error('Invalid endpoint configuration')
+  if (config.maxSilenceSeconds !== undefined && (!Number.isFinite(config.maxSilenceSeconds) || config.maxSilenceSeconds <= config.pauseSeconds)) throw new Error('Invalid review pause')
   if (!ctx.get('speechToText')) {
     const speech = await import(require.resolve('@deepseek-ai/dsh-experimental-speech-to-text'))
     const deepseekSpeech = await import(require.resolve('@deepseek-ai/dsh-speech-to-text-deepseek'))
@@ -107,6 +114,8 @@ export async function apply(ctx, config) {
   const smart = new SmartTurn(config)
   ctx.effect(() => () => smart.dispose())
   await smart.ready()
+  const { createUserMessage, assistantStreamFirstTokenTime } = await import(require.resolve('@deepseek-ai/dsh-llm'))
+  const projects = createProjects(resolveDshHome(), harnessInvoker(ctx, {...config,assistantStreamFirstTokenTime}, createUserMessage))
   const recordings = new Map()
   const jobs = new Set()
   const remove = (id) => {
@@ -130,13 +139,60 @@ export async function apply(ctx, config) {
     jobs.add(task)
     try { return await task } finally { jobs.delete(task) }
   }
-  ctx.effect(() => async () => { for (const id of recordings.keys()) remove(id); await Promise.allSettled(jobs) })
+  ctx.effect(() => async () => { for (const id of recordings.keys()) remove(id); await Promise.allSettled(jobs); await projects.close() })
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/tide-voice', auth: 'required',
     handler: async (request, response, peer) => {
       if (request.method !== 'POST' || peer?.principal.kind !== 'owner') { response.writeHead(403).end(); return }
       const operation = new URL(request.url, 'http://localhost').pathname.slice('/tide-voice/'.length)
       const task = (async () => {
-        const payload = await readJson(request, 750000)
+        const payload = await readJson(request, ['desk','audit'].includes(operation) ? 2600000 : 750000)
+        if (['input','materials','finish'].includes(operation) && payload.materials!==undefined) {
+          const items=payload.materials
+          if (!Array.isArray(items) || items.length>64 || items.some(x=>typeof x?.name!=='string' || !x.name.trim() ||
+              (x.kind!=='文字' && ![x.path,x.url].some(value=>typeof value==='string' && value.trim())))) throw new Error('invalid_materials')
+        }
+        if (operation === 'input') {
+          const project=projects.projectFor(payload.project).id
+          const id=randomUUID()
+          if (typeof payload.text!=='string' || (!payload.text.trim() && !payload.materials?.length) || payload.text.length>48000) throw new Error('invalid_input')
+          await history.save({id,project,time:Date.now(),text:payload.text,materials:payload.materials,answers:[]})
+          return {id}
+        }
+        if (operation === 'history') {
+          const project = projects.projectFor(payload.project).id
+          const archive = payload.all === true
+          const groups = archive ? projects.archiveGroups() : [project]
+          const rows = (await history.list()).filter(row => archive || (row.project ?? 'inbox') === project)
+          const ids = new Set(rows.map(row => row.id))
+          for (const group of groups) for (const row of projects.unfinished(group)) {
+            if (!ids.has(row.id)) rows.push({...row, live:recordings.has(row.id),materials:recordings.get(row.id)?.materials})
+          }
+          for (const [id,live] of recordings) {
+            if (live.peer===peer && live.materials?.length && groups.includes(live.project) && !rows.some(row=>row.id===id)) {
+              rows.push({id,project:live.project,time:live.time,text:'',materials:live.materials,segments:[],live:true})
+            }
+          }
+          rows.sort((a,b) => b.time - a.time)
+          if (!archive) return rows
+          return {records:rows, jobs:projects.archiveJobs()}
+        }
+        if (operation === 'desk') {
+          if (payload.action === 'sync') return projects.snapshot(payload.project ?? 'inbox',payload.revision)
+          return projects.action(payload,AbortSignal.any([peer.signal,AbortSignal.timeout(config.cloudTimeoutMs)]))
+        }
+        if (operation === 'history-update') { await history.update(payload); return {} }
+        if (['report', 'execute', 'audit'].includes(operation)) {
+          const closed = new AbortController()
+          response.once('close', () => closed.abort())
+          const signal = AbortSignal.any([closed.signal, peer.signal, AbortSignal.timeout(config.cloudTimeoutMs)])
+          if (operation !== 'report') return work(ctx, operation, payload, signal, config, createUserMessage)
+          const link = { project:payload.project ?? 'inbox', recording:payload.recording ?? '', job:payload.focusId ?? '' }
+          const context = projects.context(link.project,link.job)
+          const result = await report(ctx, {...payload,...context}, signal, {...config,assistantStreamFirstTokenTime,trace:projects.trace(link)}, createUserMessage)
+          signal.throwIfAborted()
+          projects.recordOutput(link,result)
+          return {...result,parent:link.sessionId}
+        }
         if (operation === 'ready') { await smart.ready(); return { ready: true, provider: 'deepseek-asr' } }
         if (operation === 'start') {
           const existing = [...recordings].find(([, r]) => r.peer === peer)
@@ -144,15 +200,33 @@ export async function apply(ctx, config) {
           if (recordings.size >= 4) throw new Error('recording_busy')
           await smart.ready()
           const id = randomUUID(), abort = new AbortController()
-          const recording = { peer, abort, detector: new EndpointDetector(config, smart), busy: false }
+          const live = payload.live === true
+          const interval = live ? Math.min(config.maxSegmentSeconds, config.asrIntervalSeconds ?? config.maxSegmentSeconds) : config.maxSegmentSeconds
+          if (!Number.isFinite(interval) || interval < 1) throw new Error('invalid_interval')
+          const recording = { id, project:projects.projectFor(payload.project).id, focusId:payload.focusId, segments:[], time: Date.now(), peer, abort, live, detector: new EndpointDetector({ ...config, maxSilenceSeconds: config.maxSilenceSeconds ?? config.maxSegmentSeconds, maxSegmentSeconds: interval }, smart), busy: false }
           recording.transcript = new LiveTranscript({ transcribe, signal: abort.signal,
-            maxSegmentSamples: Math.round(config.maxSegmentSeconds * 16000), changed: value => notify(recording, 'transcript', value) })
+            maxSegmentSamples: Math.round(interval * 16000), changed: value => {
+              const offset = recording.segments.at(-1)?.end ?? 0
+              if (live && value.text.length > offset) {
+                const segment = { ms: Date.now()-recording.time, end:value.text.length }
+                try {
+                  projects.checkpoint(recording,value.text.slice(offset),segment)
+                  recording.segments.push(segment)
+                } catch { value.saveError = true }
+              }
+              notify(recording, 'transcript', value)
+            } })
           peer.signal.addEventListener('abort', () => remove(id), { once: true, signal: abort.signal })
           recordings.set(id, recording)
           return { id }
         }
         const recording = recordings.get(payload.id)
         if (!recording || recording.peer !== peer) throw new Error('recording_expired')
+        if (operation === 'materials') {
+          if (!recording.live || !payload.materials?.length) throw new Error('invalid_materials')
+          recording.materials=payload.materials
+          return {id:payload.id}
+        }
         if (operation === 'events') {
           const previous = recording.stream
           recording.stream = response; recording.ssePending = undefined
@@ -185,10 +259,9 @@ export async function apply(ctx, config) {
             const samples = pcm(payload.pcm, 16000)
             recording.transcript.append(recording.detector.feed(samples))
             // Smart Turn runs off the PCM path; an answer refers only to the captured boundary.
-            const semantic = recording.detector.check(recording.abort.signal).then(
-              boundary => recording.transcript.commit(boundary),
-              () => { /* If inference fails, audio is still submitted by the size limit or manual stop. */ },
-            )
+            const semantic = recording.live
+              ? recording.detector.observe(recording.transcript, recording.abort.signal)
+              : recording.detector.check(recording.abort.signal).then(boundary => recording.transcript.commit(boundary))
             jobs.add(semantic); void semantic.then(() => jobs.delete(semantic), () => jobs.delete(semantic))
             // Full text is emitted by SSE, not copied into every 200 ms audio reply.
             return {}
@@ -198,7 +271,16 @@ export async function apply(ctx, config) {
             recording.transcript.append(recording.detector.finish())
             const text = await recording.transcript.finish()
             const { error } = recording.transcript.snapshot()
-            if (error || !text.trim()) return { text, outline: null, ...(error ? { error } : {}) }
+            if (recording.live && (text.trim() || payload.materials?.length)) {
+              const result = { text, outline: null, ...(error ? { error } : {}) }
+              try {
+                await history.save({ id: payload.id, time: recording.time, project:recording.project, focusId:recording.focusId, segments:recording.segments, materials:payload.materials, text, board: payload.board, answers: payload.answers })
+                projects.archived(payload.id)
+                result.saved = true
+              } catch { result.saved = false }
+              return result
+            }
+            if (recording.live || error || !text.trim()) return { text, outline: null, ...(error ? { error } : {}) }
             notify(recording, 'transcript', { text, revision: recording.transcript.revision, transcribing: false, phase: 'summary' })
             try {
               const outline = await summarize(ctx, text, AbortSignal.any([signal, AbortSignal.timeout(config.cloudTimeoutMs)]), config)
