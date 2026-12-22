@@ -120,7 +120,8 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
     pick: () => ipcRenderer.invoke(DESKTOP_IPC.directoryPick) as Promise<string | null>,
   })
   contextBridge.exposeInMainWorld('__DSH_TIDE_ITEMS_PICKER__', {
-    resolve: (value: string | Uint8Array) => ipcRenderer.invoke(DESKTOP_IPC.tideMaterial, value) as Promise<{ path: string; directory: boolean; thumbnail?: string }>,
+    resolve: (value: string | Uint8Array) =>
+      ipcRenderer.invoke(DESKTOP_IPC.tideMaterial, value) as Promise<{ path: string; directory: boolean; thumbnail?: string }>,
     pick: () => ipcRenderer.invoke(DESKTOP_IPC.tideItemsPick) as Promise<readonly { path: string; directory: boolean }[]>,
   })
   // The composer cites dropped, picked, and pasted files and folders that

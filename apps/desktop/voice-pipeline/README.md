@@ -1,11 +1,13 @@
-# 潮汐语音画布
+# Tide voice canvas
 
-从工作台打开目标会话，再点「潮汐」。首次从空白页发送时创建原生会话。新输入进入原生会话队列，执行和子任务沿用该会话的工具权限及并发设置。语音停顿形成完整语义后会提交新增片段，手动结束会补交剩余部分。丢弃录音不能撤回已经提交的片段。
+English | [中文](README.zh.md)
 
-语义断句后，速记先把原句显示在脑图上，同时提交原生会话。本地先拆分并列内容，识别明确的改口。普通 Flash 请求只接收新增句子。多片段或更正请求会同时带上拆出的原文和最多 12 条本会话近期节点，每条最多 120 个字符。Flash 只能返回分类、片段和更正目标的编号，不执行工具。原话保留在字幕中，脑图按当前有效内容重建。超时或返回异常时保留原话。分类缓存在本机，恢复时读取会话原文，缺失的分类显示为原话，不重新上传。模型归类不能纠正 ASR 听错的字。
+Open a conversation in the workspace and select Tide. The first send from a blank page creates a native session. New input enters that session's queue. Execution and subagent tasks use its tool permissions and concurrency settings. A complete thought after a pause submits the new segment; stopping manually submits any remainder. Discarding a recording cannot retract segments that have already been submitted.
 
-主 Agent 通过 `tide_canvas` 增改区块。每个区块有稳定 ID，桌面端依照顺序、位置和可用宽度排版。成功操作保存在原生工具结果中。历史会话的画布从这些记录恢复。旧项目库没有迁移，也不会被此版本写入。
+After a semantic boundary, the canvas shows the original sentence while it is submitted to the native session. The local pipeline first splits parallel points and identifies explicit corrections. A regular Flash request receives only the new sentence. A request with multiple segments or a correction includes the split source text and up to 12 recent nodes from the current session, with up to 120 characters per node. Flash returns categories, segments, and IDs of correction targets; it does not run tools. Captions retain the original wording, and the mind map is rebuilt from the current content. A timeout or an invalid response preserves the original wording. Classifications are cached locally. Restoring a session reads its original text and shows unclassified text without uploading it again. Model classification does not correct transcription errors.
 
-在本目录上一层运行 `node --test tests/tide-*.node.test.mjs` 验证界面与语音处理。
+The primary agent uses `tide_canvas` to add and edit blocks. Each block has a stable ID; the desktop lays it out according to its order, position, and available width. Successful edits are saved in the native tool results, which restore the canvas for past sessions. This version does not migrate or write to the old project store.
 
-开个会的「信息 → 评测 → 语音与文字链路」可按输入编号查看语义提交、模型耗时、未展示原因、修订和任务回执。诊断事件仅保留在窗口内存。[查看计时口径与验证范围](../evaluation/R02.zh.md)。
+Run `node --test tests/tide-*.node.test.mjs` from the parent directory to verify the interface and voice processing.
+
+Under **Information → Evaluation → Voice and text pipeline** in the meeting workspace, use the input ID to inspect semantic submission, model timing, reasons for results not being displayed, corrections, and task acknowledgements. The window retains diagnostic events in memory only. [Timing definitions and verification scope](../evaluation/R02.zh.md).

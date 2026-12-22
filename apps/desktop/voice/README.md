@@ -1,6 +1,6 @@
 # Local personal voice wake
 
-[中文](README.zh.md)
+English | [中文](README.zh.md)
 
 ## Use
 
@@ -9,6 +9,16 @@ Open **Voice wake** on Tide, enter a complete Chinese or English phrase, and cli
 Each sample is capped at eight seconds. The prototype ends capture approximately 0.95 seconds after speech (including VAD trailing silence); this is an adjustable acoustic endpoint, not semantic understanding. Cancel remains available. Pause, reset and delete live on the management view, not alongside enrollment steps. Saved registration resumes local listening at next launch. Pause, workspace switching and quitting release microphone capture.
 
 Only a keyword match followed by a matching speaker embedding starts recording. Recording uses the existing microphone stream and retains buffered post-keyword speech during verification. Stop exposes local WAV playback and saving. Enrollment audio is transient; `userData/voice-wake/profile.json` stores only the phrase and normalized speaker features with owner-only file permissions. Delete removes the registration. Registration and wake processing do not make network calls. The optional outline integration owns any transcription requests after recording; it must state its separate data policy.
+
+## Test voice wake
+
+After enrollment, go to **Settings → Voice wake** on the home page and select **Test voice wake**. Start the test and say the enrolled phrase once, at your usual distance and volume. The results show sound capture, streaming keyword detection, phrase localization, speaker verification, and timeouts. The test does not start a normal recording, transcribe audio, or change enrollment. Run it again to keep and summarize the last ten attempts. Details show the microphone, volume, speaker similarity, and candidate computation time. Similarity is not a probability, and computation time is not end-to-end latency. Without a candidate, speaker verification does not run and cannot be the cause of failure.
+
+After the test, the full-audio recheck uses the same in-memory sample to locate the phrase and verify the speaker again. Its result is separate from real-time detection. If only the recheck succeeds, investigate streaming processing first. If both miss, check pronunciation, audio capture, and the models. Localization reports clips that are too short or too quiet, or phrases it could not find again. The recheck cannot trigger voice wake or change thresholds, and its successes do not count toward the real-time success rate.
+
+If it finds a keyword candidate but cannot locate a usable clip because it is missing, too short, or too quiet, normal detection can collect up to about 320 ms of additional audio, retrying the candidate every 160 ms. A located clip must still meet the existing speaker threshold. A speaker mismatch does not retry or lower that threshold. The additional wait and computation time are shown separately; neither establishes end-to-end latency. This retry addresses truncated endings, not an initial keyword miss. Compare results under the same conditions to measure improvement.
+
+Test audio stays in local memory until the test finishes or is cancelled; it is not saved or uploaded. Results stay in the current page session. A pass validates only the detection chain, not the start of recording. Return to the home page to resume normal listening.
 
 ## Prepare and test
 

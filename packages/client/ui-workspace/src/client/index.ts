@@ -211,28 +211,32 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         const { items, archivedSessionIds } = workspaces.list.getSnapshot()
         const current = Object.values(snapshot.byId).find(s => (s.retainedBy.mainView ?? 0) > 0)
         const workspace = items.find(w => current && w.sessionIds.includes(current.id))
-        const meetings = snapshot.ids.filter(id => !archivedSessionIds.includes(id) && isMeeting(id))
-          .map(id => snapshot.byId[id]!).filter(s => !s.blank)
+        const visibleSessions = snapshot.ids.filter(id => !archivedSessionIds.includes(id))
+          .flatMap((id) => {
+            const row = snapshot.byId[id]
+            return row && !row.blank ? [row] : []
+          })
+        const meetings = visibleSessions.filter(s => isMeeting(s.id))
           .map(s => ({ id: s.id, title: s.displayTitle.replace(/^(会议 · |【潮汐】)/u, ''), context: s.parentId ? snapshot.byId[s.parentId]?.displayTitle : undefined, updatedAt: s.updatedAt, running: s.running }))
           .sort((a, b) => b.updatedAt - a.updatedAt)
         const detail = (event as CustomEvent).detail
         if (detail.includeMemory || detail.destinations) {
           const projects = new Map<SessionId, string>()
-          detail.projects = items.map(w => {
+          detail.projects = items.map((w) => {
             for (const id of w.sessionIds) projects.set(id, w.workspaceId)
             return { id: w.workspaceId, title: w.title || w.path }
           })
-          detail.conversations = snapshot.ids.filter(id => !archivedSessionIds.includes(id) && !isMeeting(id))
-            .map(id => snapshot.byId[id]!).filter(s => !s.blank && s.origin !== 'subagent' && s.origin !== 'side')
+          detail.conversations = visibleSessions.filter(s => !isMeeting(s.id) && s.origin !== 'subagent' && s.origin !== 'side')
             .map(s => ({ id: s.id, title: s.displayTitle, updatedAt: s.updatedAt, project: projects.get(s.id) }))
         }
         const linked = new Set<SessionId>(detail.relatedIds)
-        const related = snapshot.ids.flatMap(id => {
+        const related = snapshot.ids.flatMap((id) => {
           const row = snapshot.byId[id]
           if (!row || archivedSessionIds.includes(id)) return []
           const child = detail.meetingId && row.origin === 'subagent' && row.parentId === detail.meetingId
           if (!linked.has(id) && !child) return []
-          const label = row.parentId && snapshot.projectionsBySession[row.parentId]?.values.subagentCatalog?.find(item => item.id === id)?.label
+          const label = row.parentId && snapshot.projectionsBySession[row.parentId]?.values.subagentCatalog
+            ?.find(item => item.id === id)?.label
           return [{ id, title: row.title || label || row.displayTitle, running: row.running, updatedAt: row.updatedAt }]
         })
         Object.assign(detail, { meetings, related, workspaceId: workspace?.workspaceId,

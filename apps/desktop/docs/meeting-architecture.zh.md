@@ -1,6 +1,6 @@
 # 「开个会」页面与 Agent 架构评估
 
-2026-12-22 · 桌面端 · feat/tide-canvas · 基于 ca1b65eac0 及当前未提交改动
+2026-12-22 · 桌面端 · feat/tide-canvas · 基于「Snapshot Tide before simplifying desktop voice workspace」及当时未提交的改动
 
 **建议保留「对话 + 开个会」两个入口，先完善任务反馈和成果验收。** 目前最需要解决的是用户说完以后，能否立刻知道这句话被怎样处理，以及系统说完成时，用户能否直接用上结果。
 

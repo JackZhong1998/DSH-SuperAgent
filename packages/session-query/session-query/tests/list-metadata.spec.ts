@@ -52,7 +52,7 @@ describe('Session-list metadata', () => {
     expect(ctx.sessionProjections.checkpoint(session).sessionListMetadata?.ver).toBe(2)
   })
 
-  it.each(['【开个会】', '【潮汐】'])('retains meeting identity after renaming %s', async prefix => {
+  it.each(['【开个会】', '【潮汐】'])('retains meeting identity after renaming %s', async (prefix) => {
     const ctx = await setup()
     await ctx.plugin(TestSessionQueryEngine)
     const session = ctx.sessions.create()

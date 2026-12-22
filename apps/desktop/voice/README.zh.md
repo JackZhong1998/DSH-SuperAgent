@@ -1,6 +1,6 @@
 # 本地本人语音唤醒
 
-[English](README.md)
+[English](README.md) | 中文
 
 ## 使用
 

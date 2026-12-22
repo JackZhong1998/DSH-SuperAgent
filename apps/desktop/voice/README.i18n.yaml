@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write apps/desktop/voice/README.md
+/local-personal-voice-wake:
+  en: f6640399ece6796e
+  zh: c98ef68f6d735020
+/local-personal-voice-wake/use:
+  en: 15620257d5edd2ff
+  zh: 769a18b165d1d418
+/local-personal-voice-wake/test-voice-wake:
+  en: a4641e4a26616f4b
+  zh: e7a03e58d9c441c5
+/local-personal-voice-wake/prepare-and-test:
+  en: f3847592df196b4c
+  zh: a7b9912985b7cb78
+/local-personal-voice-wake/integration:
+  en: b789a0bc065eeb3c
+  zh: 50a6c5803762a4f3
+/local-personal-voice-wake/limitations-and-configuration:
+  en: 7f880c1e739bc549
+  zh: b158cfea111bf731
