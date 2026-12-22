@@ -170,11 +170,12 @@ export function createElectronBuilderConfig(
     extraResources: [
       { from: buildPaths.runtime, to: 'runtime' },
       { from: fileURLToPath(new URL('../resources/white-orb.png', import.meta.url)), to: 'icon.png' },
+      { from: fileURLToPath(new URL('../resources/dock.png', import.meta.url)), to: 'dock.png' },
       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
     ],
     mac: {
-      icon: fileURLToPath(new URL('../resources/white-orb.icns', import.meta.url)),
+      icon: fileURLToPath(new URL('../resources/dock.icns', import.meta.url)),
       category: 'public.app-category.developer-tools',
       // macOS matches the application locale against this bundle, not Electron Framework resources.
       extendInfo: {

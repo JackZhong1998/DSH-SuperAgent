@@ -233,7 +233,7 @@ export function ChatView({
   const flowContext = useMemo<ChatFlowHookContext>(() => ({ motion: scroll.motion }), [scroll.motion])
 
   return (
-    <div className={css.frame}>
+    <div className={css.frame} data-chat-session-id={sessionId}>
       {scroll.initialized && (
         <TurnNavigator
           items={railItems}

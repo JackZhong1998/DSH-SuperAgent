@@ -12,6 +12,11 @@ const home = process.env.DSH_HOME
 const directory = home + '/profiles/desktop'
 const anchor = require.resolve('@deepseek-ai/dsh/package.json')
 const profile = loadProfileDirectory('dsh', directory, anchor)
+for (const patch of profile.patches ?? []) {
+  for (const entry of patch.insert ?? []) {
+    if (entry.id==='tide-voice-pipeline') entry.name=new URL('./plugin.mjs',import.meta.url).href
+  }
+}
 const application = await runProfile({ environment: loadLayeredEnv('dsh'), profile: 'desktop', resolvedProfile: { profile, installAnchor: anchor },
   patchFiles: [], args: ['--no-open', '--host', '127.0.0.1', '--port', '0'] })
 const { ctx } = application
@@ -24,7 +29,7 @@ try {
     const value = await response.json(); if (!value.ok) throw new Error(value.error); return value.value
   }
   console.log('MODEL_READY', await call('ready', {}))
-  const { id } = await call('start', {})
+  const { id } = await call('start', {live:true})
   const streamAbort = new AbortController(), live = []
   const nativeFetch = globalThis.fetch
   globalThis.fetch = (url, init) => {
@@ -53,6 +58,6 @@ try {
   assert.ok(live.some(value => value.text), 'SSE must return real text before finish')
   await send(new Float32Array(16000 * 8))
   await send(samples)
-  console.log('ASR_AND_OUTLINE', JSON.stringify(await call('finish', { id })))
+  console.log('ASR_RESULT', JSON.stringify(await call('finish', { id })))
   streamAbort.abort(); await following; globalThis.fetch = nativeFetch
 } finally { await application.shutdown.shutdown(0) }

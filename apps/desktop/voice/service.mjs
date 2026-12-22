@@ -31,6 +31,8 @@ export class WakeService {
       if (saved.version !== 1 || saved.model !== 'eres2net-base-200k-16k' || typeof saved.phrase !== 'string'
         || saved.samples !== 3 || !Array.isArray(saved.embedding) || saved.embedding.length !== 512
         || saved.embedding.some(v => typeof v !== 'number' || !Number.isFinite(v))) throw new Error('profile_invalid')
+      if (saved.extra !== undefined && (!Array.isArray(saved.extra) || saved.extra.some(v =>
+        !Array.isArray(v) || v.length !== 512 || !v.every(Number.isFinite)))) throw new Error('profile_invalid')
       this.profile = saved
     } catch (error) {
       if (error.code !== 'ENOENT') throw error
@@ -71,7 +73,7 @@ export class WakeService {
     })
   }
   status() {
-    return { ready: !!this.worker && !this.error, registered: !!this.profile, phrase: this.profile?.phrase ?? '',
+    return { ready: !!this.worker && !this.error, registered: !!this.profile, voices: this.profile ? 1 + (this.profile.extra?.length ?? 0) : 0, phrase: this.profile?.phrase ?? '',
       enabled: this.listening, samples: this.enrollmentCount, revision: this.revision,
       speakerThreshold: this.options.config.speakerThreshold, error: this.error }
   }
@@ -99,6 +101,8 @@ export class WakeService {
         this.sampling = true
       } else if (method === 'begin') {
         if (typeof payload.phrase !== 'string') throw new Error('invalid_phrase')
+        this.appending = payload.append === true
+        if (this.appending && this.profile?.phrase !== payload.phrase) throw new Error('invalid_phrase')
         await this.call('begin', { phrase: payload.phrase })
         this.enrollmentCount = 0
       } else if (method === 'enroll') {
@@ -109,6 +113,10 @@ export class WakeService {
         return { ...this.status(), ...result }
       } else if (method === 'commit') {
         const profile = await this.call('commit')
+        if (this.appending) {
+          if (!this.profile || this.profile.phrase !== profile.phrase) throw new Error('invalid_phrase')
+          profile.extra = [this.profile.embedding, ...(this.profile.extra ?? [])]
+        }
         const temporary = this.path + '.' + randomUUID()
         await writeFile(temporary, JSON.stringify(profile), { mode: 0o600, flag: 'wx' })
         await rename(temporary, this.path)

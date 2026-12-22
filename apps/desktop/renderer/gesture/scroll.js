@@ -19,7 +19,7 @@ export class HandScrollMotion {
     this.filtered += .55 * (y - this.filtered)
     if (++this.stable < 4) { this.anchor = this.filtered; return 0 }
     const delta = this.filtered - this.anchor
-    if (Math.abs(delta) < .004) return 0
+    if (Math.abs(delta) < Math.max(.004,scale*.035)) return 0
     this.anchor = this.filtered
     if (Math.abs(x - previous.x) > Math.abs(y - previous.y) * 1.5) return 0
     return Math.max(-70, Math.min(70, delta * 2200))
@@ -31,6 +31,12 @@ export function findPageScroller(document) {
   const window = document.defaultView
   const home = document.getElementById('tide-home')
   const area = home && !home.hidden ? home : document.getElementById('root') || document.body
+  if (area===home) {
+    // The active report wins over a scrollable canvas behind it.
+    for (const target of home.querySelectorAll('#meeting-presentation:not([hidden]) .reply, #meeting-panel:not([hidden]), #tide-board section:focus-within')) {
+      if (target.clientHeight>0 && target.scrollHeight>target.clientHeight+2) return target
+    }
+  }
   const excluded = 'aside, nav, textarea, input, [role="navigation"], [role="dialog"], [contenteditable="true"], #tide-gesture-settings'
   const candidates = [area, ...area.querySelectorAll('*')].filter(element => {
     if (!(element instanceof window.HTMLElement) || element.closest(excluded) || element.inert) return false

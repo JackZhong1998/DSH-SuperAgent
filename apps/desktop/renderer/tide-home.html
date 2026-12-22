@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DeepSeek Harness · 潮汐</title>
+  <title>DeepSeek Harness · 开个会</title>
   <link rel="icon" href="data:," />
   <!-- tide-home:styles:start -->
   <style>
@@ -24,14 +24,17 @@
     #tide-home[hidden], #tide-return[hidden] { display: none !important; }
     #tide-home .tide-composer {
       position:absolute; z-index:4; inset:auto 0 16px; margin:auto; width:min(172px,calc(100% - 32px));
-      border:1px solid #23212d20; background:#ffffffdf; backdrop-filter:blur(18px);
-      box-shadow:0 3px 15px #211d350c; border-radius:18px; padding:2px 4px;
-      box-sizing:border-box; -webkit-app-region:no-drag;
+      border:0; background:none; padding:4px 0; box-sizing:border-box; -webkit-app-region:no-drag;
     }
+    #tide-home .tide-composer::after {content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:#70788d;transform:scaleX(.42);opacity:.2;pointer-events:none}
+    #tide-home .tide-composer:is(:hover,:focus-within,[data-filled])::after {opacity:.58;transform:scaleX(1)}
+    #tide-home .tide-composer:is(:focus-within,[data-filled]) {width:min(490px,calc(100% - 110px))}
+    #tide-home #tide-pick-file {position:absolute;right:100%;opacity:0;pointer-events:none}
+    #tide-home .tide-composer:is(:hover,:focus-within) #tide-pick-file {opacity:1;pointer-events:auto}
     @media(prefers-reduced-motion:no-preference) {
-      #tide-home .tide-composer { transition:width .18s ease,box-shadow .18s ease }
+      #tide-home .tide-composer {transition:width .18s ease}
+      #tide-home .tide-composer::after,#tide-home #tide-pick-file {transition:opacity .18s ease,transform .18s ease}
     }
-    #tide-home .tide-composer:is(:focus-within,[data-filled]) { width:min(428px,calc(100% - 32px)); box-shadow:0 4px 18px #211d3512 }
     #tide-home .tide-composer[hidden], #tide-home .tide-composer [hidden] { display:none }
     #tide-home .tide-input-row { display:flex; align-items:center; gap:3px }
     #tide-home #tide-draft { flex:1; min-width:0; box-sizing:border-box; background:transparent; font:inherit; font-size:13px; color:#222; border:none; outline:none; resize:none; padding:4px 0; line-height:20px; scrollbar-width:thin }
@@ -41,7 +44,6 @@
     #tide-home .tide-input-action:hover { background:#f3f3f5 }
     #tide-home #tide-send { color:white; background:#28272c }
     #tide-home #tide-send:disabled { display:none }
-    #tide-home #tide-attached { font-size:11px; padding:0 6px; height:22px; background:#efeff3 }
     #tide-home .tide-files { display:flex; flex-wrap:nowrap; margin:2px 4px 0; padding:0; gap:4px; overflow-x:auto; scrollbar-width:thin; list-style:none }
     #tide-home .tide-files li { display:flex; flex:none; gap:4px; align-items:center; max-width:165px; border-radius:9px; background:#f3f3f6; color:#43434c; font-size:12px; padding:1px 4px 1px 8px }
     #tide-home .tide-files img { border-radius:4px; width:20px; height:20px; object-fit:cover }
@@ -49,14 +51,24 @@
     #tide-home .tide-files button { font:inherit; background:none; color:#62626a; border:0; cursor:pointer; padding:3px }
     #tide-home .tide-compose-status { position:absolute; left:50%; transform:translateX(-50%); bottom:100%; margin:0 0 6px; width:max-content; max-width:80vw; background:white; color:#8c4037; font-size:12px; border-radius:10px; padding:4px 9px }
     #tide-home[data-drop]::after { content:attr(data-drop); position:absolute; inset:12px; border:2px dashed #948ba6; background:#ffffffaa; color:#373341; border-radius:20px; pointer-events:none; display:grid; place-items:center; z-index:4 }
-    #tide-home [data-job].drop-target { background:#eeeaf5; outline:2px solid #958ba7 }
-    #tide-home:has(.drop-target)::after { background:transparent; align-items:end; padding-bottom:110px }
     #tide-home .tide-presence {
       position:absolute; top:9px; left:50%; transform:translateX(-50%); display:flex; align-items:center;
       gap:7px; color:#625e6c; font-size:12px; line-height:18px; font-variant-numeric:tabular-nums;
       white-space:nowrap; pointer-events:none; z-index:0;
     }
-    #tide-home .tide-presence[data-active]::before { content:""; height:6px; width:6px; border-radius:50%; background:#39866c }
+    #tide-home .tide-presence {z-index:7}
+    #tide-home .tide-presence button:not([hidden]) {pointer-events:auto;-webkit-app-region:no-drag;background:transparent;border:0;cursor:pointer;width:52px;height:52px;padding:0}
+    #tide-home .tide-presence button:hover::after {content:'';position:absolute;bottom:3px;right:0;background:#3879ef;border:3px solid white;border-radius:5px;width:8px;height:8px}
+    #tide-home:has(#meeting-say:not([hidden])) .tide-presence button {display:none!important}
+    #tide-home:has(#meeting-say:not([hidden])) .tide-presence .tide-standby:not([hidden]) {position:absolute;top:0;left:50%;transform:translateX(-50%);pointer-events:auto;-webkit-app-region:no-drag}
+    #tide-home .tide-presence:has([role=status]:not(:empty)) {top:4px}
+    #tide-home .tide-presence [hidden], #tide-home .tide-presence span:empty {display:none}
+    #tide-home .tide-standby {color:#625e6c;display:grid;place-items:center;height:26px}
+    #tide-home .tide-standby {position:relative;pointer-events:auto;-webkit-app-region:no-drag}
+    #tide-home .tide-presence:is([data-state="off"],[data-state="paused"]) .tide-standby::after {
+      content:"";position:absolute;width:18px;height:1.5px;transform:rotate(45deg);background:currentColor;box-shadow:0 -1px white;
+    }
+    #tide-home[data-mic-state]:not([data-mic-state="recording"]) .tide-fluid {opacity:0}
     #tide-home .tide-presence span { max-width:calc(100vw - 220px); overflow:hidden; text-overflow:ellipsis }
     @media (pointer: coarse) { #tide-home #tide-draft { font-size: 16px; } }
     [data-platform="darwin"] #tide-home { --tide-title-strip: 54px; }
@@ -108,7 +120,7 @@
       corner-shape: round;
       background:
         radial-gradient(ellipse at 30% 28%, rgba(255,255,255,.9), transparent 65%),
-        radial-gradient(ellipse at 75% 68%, rgba(157,148,211,.5), transparent 75%),
+        radial-gradient(ellipse at 75% 68%, rgba(58,117,246,.5), transparent 75%),
         radial-gradient(ellipse at 25% 65%, rgba(148,186,218,.55), transparent 80%);
       box-shadow: inset 0 0 5px rgba(255,255,255,.48);
       filter: blur(.4px);
@@ -122,42 +134,28 @@
       transition: max-width 320ms ease, margin-left 320ms ease, opacity 180ms ease;
     }
     #tide-switch:focus-visible .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
-    #tide-return {
-      position: fixed;
-      top: 10px;
-      left: 140px;
-      transform: translateX(-50%);
-      z-index: 110;
-      min-width: 82px;
-      height: 30px;
-      gap: 7px;
-      background: light-dark(rgba(246,248,252,.52), rgba(66,72,87,.48));
-      box-shadow: inset 0 1px 1px light-dark(#ffffffd9, #ffffff12), 0 3px 18px rgba(97,115,147,.045);
-      color: var(--dsw-alias-label-primary, #505e75);
-    }
-    /* Follow the resizable macOS sidebar without moving the switch into the inert workspace. */
-    [data-platform="darwin"] [data-window-drag]:has([data-sidebar-toggle]) {
-      anchor-name: --tide-sidebar-header;
-    }
-    [data-platform="darwin"] #tide-return {
-      left: max(128px, anchor(--tide-sidebar-header center, 140px));
-    }
-    [data-platform="darwin"] body:has([data-sidebar-collapsed]) #tide-return {
-      left: 172px;
-      min-width: 30px;
-      padding: 0 7px;
-    }
-    [data-platform="darwin"] body:has([data-sidebar-collapsed]) #tide-return .tide-mode-label {
-      display: none;
-    }
-    [data-windows-titlebar] #tide-return {
-      top: calc((var(--dsh-windows-titlebar-height, 40px) - 30px) / 2);
-    }
-    #tide-return .tide-mode-orb { width: 16px; height: 16px; }
+    #tide-return {display:none!important}
+    [data-meeting-context] {display:grid;place-items:center;flex:none;width:30px;height:30px;border:none;background:none;border-radius:50%;padding:0;cursor:pointer}
+    [data-meeting-context]:hover {background:var(--dsw-alias-interactive-bg-hover,#8882)}
+    [data-meeting-new] .tide-mode-orb,[data-meeting-context] .tide-mode-orb,#meeting-list .tide-mode-orb {display:inline-block;box-shadow:inset 0 0 3px #fff9,0 0 0 1px #827cb61a;filter:saturate(1.5)}
+    [data-meeting-context] .tide-mode-orb {width:20px;height:20px}
+    #tide-home .tide-header {gap:8px;right:80px}
+    #tide-home #meeting-toggle {padding:0;width:44px}
+    #meeting-toggle .tide-mode-orb {width:23px;height:23px;filter:saturate(1.45)}
+    #tide-home #meeting-task {margin-left:auto;gap:7px;font-size:14px}
+    #meeting-task[aria-expanded=true] {background:#e9ecf4}
+    #meeting-toggle[aria-expanded=true] {background:#e9ecf4}
+    #meeting-list {position:absolute;top:54px;left:0;width:min(306px,82vw);box-sizing:border-box;background:#fffffff5;backdrop-filter:blur(24px);border:1px solid #30364c12;border-radius:18px;box-shadow:0 12px 44px #23304816;padding:8px;color:#343946;font-size:14px}
+    #meeting-items {max-height:52vh;overflow:auto}
+    #meeting-list button {display:flex;gap:10px;align-items:center;text-align:left;padding:10px;width:100%;border:0;border-radius:11px;cursor:pointer;background:none;color:inherit;font:inherit}
+    #meeting-list button:hover,#meeting-list [aria-current=true] {background:#f0f2f7}
+    #meeting-list span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+    #meeting-list small {margin-left:auto;color:#777f91;flex:none}
+    #meeting-items:empty:after {content:attr(data-empty);display:block;padding:22px;text-align:center;color:#878d9b}
+    #meeting-new {font-weight:500!important}
     @media (hover: hover) {
       #tide-switch:hover { background: rgba(237,241,247,.75); }
       #tide-switch:hover .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
-      #tide-return:hover { background: light-dark(rgba(241,244,250,.88), rgba(83,90,107,.65)); }
     }
     @media (hover: none) {
       #tide-switch .tide-mode-label { max-width: 8em; margin-left: 9px; opacity: 1; }
@@ -167,12 +165,11 @@
     }
     @media (prefers-reduced-transparency: reduce) {
       .tide-mode { background: #f4f6fa; backdrop-filter: none; }
-      #tide-return { background: var(--dsw-alias-bg-base, #f4f6fa); }
     }
     #tide-home .tide-atmosphere {
       position: absolute;
       inset: 0 0 auto;
-      height:clamp(92px,15vh,134px); z-index:-1;
+      height:clamp(82px,11vh,112px);width:min(76%,980px);margin-inline:auto;z-index:-1;
       transform:scaleY(-1); mask-image:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent);
       overflow: hidden;
       pointer-events: none;
@@ -216,27 +213,63 @@
     /* Body portals have their own native drag regions. Hide them, not just #root. */
     body[data-tide-home-active] > [data-document-portal] { display: none !important; }
     @media (max-width: 600px) {
-      #tide-home .tide-header { left: 20px; right: 20px; }
+      #tide-home .tide-header { left: 18px; right: 80px; }
     }
   </style>
   <!-- tide-home:styles:end -->
 </head>
 <body style="margin:0;background:#fff">
   <!-- tide-home:body:start -->
-  <main id="tide-home" tabindex="-1" aria-label="潮汐首页">
+  <main id="tide-home" tabindex="-1" aria-label="开个会">
     <div class="tide-window-drag" aria-hidden="true"></div>
     <header class="tide-header">
-      <button type="button" class="tide-mode" id="tide-switch" aria-label="切换到工作台">
-        <span class="tide-mode-orb" aria-hidden="true"></span>
-        <span class="tide-mode-label">工作台</span>
+      <button type="button" class="tide-mode" id="tide-switch" aria-label="切换到对话">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></svg>
+        <span class="tide-mode-label">对话</span>
       </button>
+      <button type="button" id="meeting-toggle" title="会议列表" class="tide-mode" aria-expanded="false" aria-controls="meeting-list" aria-label="会议列表">
+        <span class="tide-mode-orb" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="meeting-task" title="任务" aria-label="任务" class="tide-mode" aria-expanded="false" aria-controls="meeting-panel">
+        <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l1.5 1.5L6 3.8M9 5h9M2 10l1.5 1.5L6 8.8M9 10h9M3 15h2m4 0h9"/></svg>
+      </button>
+      <nav id="meeting-list" aria-label="会议记录" hidden>
+        <button type="button" id="meeting-new">＋ 新会议</button>
+        <div id="meeting-items" data-empty="还没有会议记录"></div>
+      </nav>
     </header>
+    <section id="meeting-diagnostics" hidden><h3>评测</h3>
+        <button type="button" id="voice-inspect">语音与文字链路</button>
+        <button type="button" id="meeting-eval">意图与交付评测</button>
+    </section>
+    <aside id="meeting-panel" hidden aria-label="会议辅助">
+      <button id="meeting-close" type="button" aria-label="关闭面板">×</button>
+      <section id="meeting-history">
+        <h2>任务进度</h2>
+        <div id="meeting-related"></div>
+        <button id="meeting-compose" type="button">＋ 新建任务</button>
+      </section>
+      <section id="meeting-editor" hidden>
+        <button type="button" id="meeting-back">‹ 任务进度</button>
+        <h2>新建任务</h2>
+        <p id="meeting-destination"></p>
+        <label hidden>项目<select id="meeting-project"></select></label>
+        <label hidden>目标对话<select id="meeting-target"></select></label>
+        <label>新对话模式 <select id="meeting-preset"><option value="standard">标准</option><option value="ptc">PTC</option><option value="minimal">极简</option><option value="cordis">创造</option></select></label>
+        <textarea id="meeting-query" aria-label="任务指令" placeholder="输入任务目标、要求和交付物，或根据会议内容生成"></textarea>
+        <label for="meeting-criteria">验收标准</label>
+        <textarea id="meeting-criteria" class="meeting-criteria" rows="3" placeholder="每行一条，最多 8 条"></textarea>
+        <button id="meeting-generate" type="button">根据会议重新整理</button>
+        <p id="meeting-result" role="status"></p>
+        <footer><button id="meeting-fresh" type="button">发到新对话</button>
+        <button id="meeting-current" type="button">发到当前对话</button></footer>
+      </section>
+    </aside>
     <form class="tide-composer" id="tide-composer" hidden>
       <p role="status" id="tide-compose-status" class="tide-compose-status" hidden></p>
       <ul class="tide-files" id="tide-files" aria-label="__TIDE_FILES__" hidden></ul>
       <div class="tide-input-row">
         <button type="button" class="tide-input-action" id="tide-pick-file" aria-label="__TIDE_ATTACH__">＋</button>
-        <button type="button" class="tide-input-action" id="tide-attached" hidden></button>
         <textarea rows="1" id="tide-draft" aria-label="__TIDE_PROMPT__" placeholder="__TIDE_PROMPT__" aria-describedby="tide-compose-status"></textarea>
         <button type="submit" class="tide-input-action" id="tide-send" aria-label="__TIDE_SEND__" disabled>↑</button>
       </div>
@@ -249,9 +282,9 @@
       <button type="button" id="tide-workspace-retry" hidden></button>
     </div>
   </main>
-  <button type="button" class="tide-mode" id="tide-return" aria-label="切换到潮汐首页" hidden>
+  <button type="button" class="tide-mode" id="tide-return" aria-label="切换到开个会" hidden>
     <span class="tide-mode-orb" aria-hidden="true"></span>
-    <span class="tide-mode-label">潮汐</span>
+    <span class="tide-mode-label">开个会</span>
   </button>
   <script>
     (() => {
@@ -264,16 +297,16 @@
       const retry = document.getElementById('tide-workspace-retry');
       const appRoot = document.getElementById('root');
       const english = document.body.dataset.tideLocale === 'en';
-      const workspaceUnavailable = english ? 'The workspace is not ready yet.' : '工作台暂未就绪';
+      const workspaceUnavailable = english ? 'The workspace is not ready yet.' : '对话暂未就绪';
       const retainInput = english
-        ? 'Your input is still here. Try the switch again shortly.' : '当前输入已保留，请稍后再点小球';
+        ? 'Your input is still here. Try the switch again shortly.' : '当前输入已保留，请稍后再切换';
       retry.textContent = english ? 'Reload page' : '重新加载';
       let noticeTimer = 0;
       let workspaceFocus = null;
       if (appRoot) {
-        document.body.setAttribute('data-tide-home-active', '');
-        // CSS owns the landing lock; workspace dialogs retain their own inert ownership.
-        appRoot.inert = false;
+        home.hidden = true;
+        home.inert = true;
+        home.setAttribute('data-paused','');
       }
       function updateMotion() {
         home.toggleAttribute('data-paused', home.hidden || document.hidden);
@@ -419,7 +452,7 @@
           // Blue is the resting mass, with pigment concentrated near its crest.
           float depth = (uv.y - crest + .17) * 5.6;
           float crown = exp(-depth * depth);
-          vec3 blue = mix(vec3(.85, .81, .96), vec3(.63, .56, .85), .70 * crown);
+          vec3 blue = mix(vec3(.69, .87, 1.), vec3(.18, .42, .99), .70 * crown);
           blue += (n - .50) * .16;
           // Local veils rise out of the lower blue, not a full-width white front.
           float rise = -.14 + recording * (.28 + .12 * bank + .12 * voice);
@@ -433,7 +466,7 @@
           vec3 pearl = vec3(.91, .94, .995);
           vec3 color = mix(blue, pearl, wisps + strength * (.20 + .23 * diffusion) * mist);
           float feather = 1.0 - smoothstep(crest - .18, crest + .10, uv.y);
-          gl_FragColor = vec4(color, feather * (.26 + .18 * recording + .10 * voice));
+          gl_FragColor = vec4(color, feather * (.23 + .12 * recording + .08 * voice));
         }`;
       function compile(type, source) {
         const shader = gl.createShader(type);

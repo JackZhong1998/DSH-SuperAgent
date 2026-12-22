@@ -1,0 +1,84 @@
+{
+  "fallback": {
+    "turns": 64,
+    "p50": 0.36,
+    "p95": 0.75,
+    "max": 3.39,
+    "caption": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "inbox": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "history": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "recorder": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "speed": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    }
+  },
+  "reference": {
+    "turns": 64,
+    "p50": 0.27,
+    "p95": 0.39,
+    "max": 0.45,
+    "caption": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "inbox": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "history": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "recorder": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "speed": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "notAnIdea": {
+      "pass": 16,
+      "total": 16,
+      "fail": []
+    },
+    "correction": {
+      "pass": 8,
+      "total": 8,
+      "fail": []
+    },
+    "separate": {
+      "pass": 7,
+      "total": 7,
+      "fail": []
+    },
+    "dedup": {
+      "pass": 1,
+      "total": 1,
+      "fail": []
+    }
+  }
+}

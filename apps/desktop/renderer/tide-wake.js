@@ -1,3 +1,4 @@
+import { companion } from './tide-speaker.js'
 /** Local wake enrollment UI and microphone owner. No browser speech APIs or cloud calls. */
 import { Resampler, CaptureRing } from './tide-audio.js'
 import { WakeTestView } from './tide-wake-test.js'
@@ -5,12 +6,12 @@ const copy = {
   zh: {
     settings:'语音唤醒', title:'设置本人语音唤醒', intro:'输入唤醒词，再录入三次本人声音。唤醒词和声纹都通过，才会开始录音；注册与唤醒音频仅在本机处理。',
     phrase:'唤醒词', placeholder:'例如：你好小杰 / Hey Nova', set:'开始录入声纹', record:'录一遍唤醒词', stopSample:'结束这次录入',
-    save:'保存声纹', close:'返回潮汐', enable:'启用监听', disable:'暂停监听', remove:'删除声纹', confirmDelete:'删除本机保存的本人声纹？',
+    save:'保存声纹', close:'返回会议', enable:'启用监听', disable:'暂停监听', remove:'删除声纹', confirmDelete:'删除本机保存的全部声纹？',
     privacy:'仅保存本机声纹特征，不保存注册录音。退出应用停止监听；可随时暂停或删除。声纹不是支付、解锁等操作的安全凭证。',
     ready:'本地模型已就绪', loading:'正在加载本地模型…', idle:'尚未设置声纹', registered:'已保存本人声纹', listening:'正在监听唤醒词', paused:'监听已暂停',
     samples:n=>`已录入 ${n} / 3 次`, speak:p=>`请清晰说一遍“${p}”，说完点击结束`, processing:'正在检查唤醒词和声纹…',
     recording:'正在录音并转写', stop:'结束录音', discard:'丢弃', download:'保存录音', resume:'继续监听',
-    saved:'声纹已保存，可以返回潮汐启用监听', noBridge:'需要在 Mac 桌面客户端中使用本地唤醒',
+    saved:'声纹已保存，可以返回会议启用监听', noBridge:'需要在 Mac 桌面客户端中使用本地唤醒',
     rejected:'唤醒词命中，但声纹未通过，继续监听', timeout:'声纹验证超时，本次未唤醒', completed:'录音已结束，仅保留在当前页面',
     errors:{ microphone_ended:'麦克风连接中断，请检查设备后重录', invalid_audio:'没有收到有效声音，请检查麦克风后重录', keyword_not_heard:'没有检测到设置的唤醒词，请重录', enrollment_mismatch:'本次声音与前几次不一致，请本人重新录入', voice_too_short:'声音太短，请使用完整唤醒词', voice_too_quiet:'声音太小，请靠近麦克风重录', invalid_phrase:'请使用 4～40 个字符的完整中英文唤醒词', english_word_missing:'这个英文词不在本地词典中，请换一个词', unsupported_pronunciation:'这个名字的发音暂不支持，请换一个唤醒词', NotAllowedError:'麦克风权限未开启，请在系统设置中允许此应用使用麦克风', NotFoundError:'没有找到麦克风', audio_backlog:'音频处理跟不上，监听已暂停，请关闭高负载任务后重试', worker_timeout:'本地模型响应超时，监听已停止，请重启应用', profile_invalid:'本机声纹文件无效，请检查或删除后重新注册', enrollment_incomplete:'请先完成三次声音录入', profile_required:'请先注册本人声纹', operation_busy:'上一个操作尚未完成，请稍后再试' },
   },
@@ -27,7 +28,7 @@ const wizardCopy = {
     step:n=>`第 ${n} 次，共 3 次`, prompt:p=>`请说：“${p}”`, hearing:'正在聆听，说完会自动检查',
     next:n=>`录第 ${n} 次`, success:n=>n===1?'第 1 次已完成，再说两次就好了':'第 2 次已完成，最后一次',
     retry:'重新录这一遍', cancel:'取消设置', saving:'三次录入已完成，正在保存…', savedTitle:'设置完成',
-    saved:p=>`以后在潮汐页说“${p}”，确认是你的声音后就会开始录音`, activate:'开启唤醒', activating:'正在开启唤醒…',
+    saved:p=>`以后在会议页说“${p}”，确认是你的声音后就会开始录音`, activate:'开启唤醒', activating:'正在开启唤醒…',
     saveRetry:'重试保存', manage:'语音唤醒设置', manageIntro:'本机唤醒词', reset:'重新设置',
     back:'返回设置', enabled:p=>`唤醒已开启 · ${p}`, disabled:'唤醒已暂停', loading:'正在准备本地模型…',
     processing:'正在检查这次录入…', privacy:'注册与唤醒检测仅在本机运行。只保存声纹特征，不保存注册录音。',
@@ -37,11 +38,16 @@ const wizardCopy = {
     step:n=>`Sample ${n} of 3`, prompt:p=>`Say “${p}”`, hearing:'Listening. Your sample will be checked automatically.',
     next:n=>`Record sample ${n}`, success:n=>n===1?'First sample complete. Two more to go.':'Second sample complete. One more to go.',
     retry:'Record this sample again', cancel:'Cancel setup', saving:'All three samples complete. Saving…', savedTitle:'Setup complete',
-    saved:p=>`Say “${p}” on Tide. Recording starts after your voice is verified.`, activate:'Enable voice wake', activating:'Enabling voice wake…',
+    saved:p=>`Say “${p}” on the meeting page. Recording starts after your voice is verified.`, activate:'Enable voice wake', activating:'Enabling voice wake…',
     saveRetry:'Retry saving', manage:'Voice wake settings', manageIntro:'Your wake phrase', reset:'Set up again',
     back:'Back to settings', enabled:p=>`Voice wake on · ${p}`, disabled:'Voice wake paused', loading:'Preparing local models…',
     processing:'Checking this sample…', privacy:'Enrollment and wake detection stay on this Mac. Only voice features are stored, not enrollment recordings.',
   },
+}
+
+const micLabels={
+  zh:{off:'麦克风已关闭',wake:'仅在本机等待唤醒',starting:'正在启动麦克风…',recording:'正在录音',paused:'语音唤醒已暂停',error:'语音已暂停 · 请检查语音设置'},
+  en:{off:'Microphone off',wake:'Waiting for local wake word',starting:'Starting microphone…',recording:'Recording',paused:'Voice wake paused',error:'Voice paused · Check settings'},
 }
 
 export class TideWakeController {
@@ -50,6 +56,9 @@ export class TideWakeController {
     this.wizardText = language.startsWith('zh') ? wizardCopy.zh : wizardCopy.en
     this.stage = 'phrase'; this.wizardRevision = 0; this.frame=[]; this.sampleQueue=[]
     this.mode = 'idle'; this.intent = 0; this.revision = 0; this.generation = 0; this.queue = []; this.status = {}; this.recorded = []; this.enrollment = []
+    this.captureId=0
+    try {this.wakePaused=document.defaultView.localStorage.getItem('dsh.wake.paused')==='1'}
+    catch { /* Storage unavailable in opaque windows. */ }
     this.mount()
     this.onBackground = background => { this.background=background;this.document.body.toggleAttribute('data-tide-background',background);this.resetSpace();if(background)void this.enterBackground();this.update() }
     this.removeBackground=this.bridge?.onBackground?.(this.onBackground)
@@ -58,18 +67,27 @@ export class TideWakeController {
     this.onSwitch = () => { this.processing=false;this.resetSpace(); if (this.mode === 'recording') this.finishRecording('navigation'); void (async()=>{if(this.testing){await this.cancelTest();this.testing=false;this.testView.root.hidden=true}if(this.enrolling||this.busy)await this.cancelEnrollment();await this.pause();this.panel.hidden=true;this.notifySheet('hide')})() }
     this.onSpace = event => this.spaceDown(event)
     this.onKeyboard = event => {
-      if (document.getElementById('tide-home')?.hasAttribute('data-archive')) { this.resetSpace(); return }
-      if (event.key === 'Escape') { if (!this.panel.hidden) void this.closeSettings(); else if (this.mode === 'recording') this.finishRecording('keyboard'); return }
+      if (event.key === 'Escape') { if (!this.panel.hidden) void this.closeSettings(); else if (this.mode === 'recording') this.finishRecording('keyboard'); else if(this.starting)void this.pause(); return }
     }
     this.onKeyUp = event => this.spaceUp(event)
-    this.onBlur = () => { this.resetSpace() }
+    this.onBlur = () => { this.keyboardPending=false;this.resetSpace() }
     this.onOpenSettings = () => { void this.openSettings() }
     this.onLeaveSettings = event => { if (!this.panel.hidden) void (this.testing && !event.detail.all ? this.leaveTest() : this.closeSettings(event.detail.all)) }
     document.addEventListener('tide:leave-voice-settings', this.onLeaveSettings)
     document.addEventListener('tide:open-voice-settings', this.onOpenSettings)
-    this.onFinishRequest = event => { this.finishRecording(event.detail?.reason) }
-    this.onProcessingComplete = () => { this.processing=false;this.update();if (this.status.registered && (this.background || this.document.getElementById('tide-home')?.hidden !== true) && this.panel.hidden) void this.listen() }
-    this.onProcessingError = () => { this.processing=false;this.update();if(this.status.registered&&this.panel.hidden&&(this.background||this.document.getElementById('tide-home')?.hidden!==true))void this.listen() }
+    this.onFinishRequest = event => {
+      if(event.detail?.captureId!=null && event.detail.captureId!==this.captureId)return
+      this.finishRecording(event.detail?.reason)
+    }
+    this.onProcessingComplete = event => {
+      if(!this.processing || this.mode!=='idle' || this.starting ||
+          (event.detail?.captureId!=null && event.detail.captureId!==this.captureId))return
+      this.processing=false
+      this.update()
+      if(!this.panel.hidden && this.status.registered && !this.wakePaused)this.resumeOnClose=true
+      if(this.panel.hidden && (this.background || !document.getElementById('tide-home')?.hidden)) void this.resumeWake()
+    }
+    this.onProcessingError=this.onProcessingComplete
     document.addEventListener('tide:processing-error',this.onProcessingError)
     document.addEventListener('tide:processing-complete', this.onProcessingComplete)
     document.addEventListener('tide:finish-recording', this.onFinishRequest)
@@ -106,6 +124,18 @@ export class TideWakeController {
     this.buttons=Object.fromEntries([...this.panel.querySelectorAll('[data-action]')].map(b=>[b.dataset.action,b]))
     this.buttons.primary.onclick=()=>void this.primaryAction();this.buttons.close.onclick=()=>void this.closeSettings()
     this.buttons.reset.textContent=this.wizardText.reset;this.buttons.reset.onclick=()=>void this.resetWizard()
+    this.addVoice=d.createElement('button')
+    this.addVoice.type='button'
+    this.addVoice.className='voice-secondary'
+    this.addVoice.textContent=t===copy.zh?'添加声纹':'Add voiceprint'
+    this.addVoice.onclick=async()=>{
+      if(this.busy)return
+      await this.resetWizard()
+      this.appending=true
+      this.input.value=this.status.phrase
+      await this.beginEnrollment()
+    }
+    this.buttons.reset.before(this.addVoice)
     this.buttons.delete.textContent=t.remove;this.buttons.delete.onclick=()=>void this.deleteProfile()
     this.testView=new WakeTestView(this,this.text===copy.zh?'zh':'en')
     this.testEntry=d.createElement('button');this.testEntry.type='button';this.testEntry.className='voice-secondary'
@@ -116,7 +146,7 @@ export class TideWakeController {
     this.recordLabel=this.recordPanel.querySelector('span')
     this.presence=d.createElement('div')
     this.presence.className='tide-presence'
-    this.presence.innerHTML='<span></span>'
+    this.presence.innerHTML='<span role="status"></span>'
     this.stopButton=d.createElement('button')
     this.stopButton.type='button'
     this.stopButton.setAttribute('aria-label',this.text===copy.zh?'停止录音':'Stop recording')
@@ -125,10 +155,9 @@ export class TideWakeController {
     this.stopButton.hidden=true
     this.standby=d.createElement('span')
     this.standby.className='tide-standby'
-    this.standby.title=this.text===copy.zh?'麦克风正在等待唤醒 · 双击空格开始录音':'Listening for wake word · Double-tap Space to record'
     this.standby.setAttribute('role','img')
-    this.standby.setAttribute('aria-label',this.standby.title)
     this.standby.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></svg>'
+    this.stopButton.innerHTML=companion()
     this.standby.hidden=true
     this.presence.append(this.standby,this.stopButton)
     d.getElementById('tide-home')?.append(this.presence)
@@ -212,12 +241,12 @@ export class TideWakeController {
     if(this.testing){await this.cancelTest();this.testing=false;this.testView.root.hidden=true}
     if(this.enrolling)await this.cancelEnrollment()
     this.panel.hidden=true;this.notifySheet('hide')
-    if(this.status.registered&&!this.processing&&this.mode!=='recording')await this.listen()
+    if(this.status.registered&&!this.processing&&this.mode!=='recording')await this.resumeWake()
   }
   settingsTarget() { return this.document.getElementById('tide-gesture-settings')?.querySelector('.gesture-icon') ?? this.openButton }
   ownsSpace(event) {
     const home=this.document.getElementById('tide-home')
-    if (!home || home.hidden || home.hasAttribute('data-archive') || this.document.hidden ||
+    if (!home || home.hidden || this.document.hidden ||
         !this.panel.hidden || this.document.getElementById('tide-gesture-panel')?.hidden===false ||
         event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false
     let focused=this.document.activeElement
@@ -226,8 +255,8 @@ export class TideWakeController {
     return !editable(event.composedPath?.()[0]??event.target) && !editable(focused)
   }
   canStartFromSpace(event) {
-    return this.ownsSpace(event) && !this.document.getElementById('tide-outline')?.hasAttribute('data-recording-video') &&
-      !this.busy && !this.processing && this.mode!=='enroll'
+    return this.ownsSpace(event) &&
+      (!this.busy || this.rearming || this.starting || this.mode==='recording') && this.mode!=='enroll'
   }
   captureSpace(event) {
     if (event.code!=='Space' && event.key!==' ') return false
@@ -247,6 +276,7 @@ export class TideWakeController {
     if(this.lastSpace!==undefined && now-this.lastSpace<=350){
       this.resetSpace()
       if(this.mode==='recording')this.finishRecording('keyboard-double-space')
+      else if(this.starting)void this.pause()
       else void this.startRecordingFromKeyboard()
       return
     }
@@ -257,8 +287,11 @@ export class TideWakeController {
     clearTimeout(this.spaceTimer);this.spaceTimer=undefined;this.spaceHeld=false;this.lastSpace=event.timeStamp
   }
   async startRecordingFromKeyboard() {
-    if(this.busy||this.processing||this.mode==='recording'||!this.panel.hidden)return
-    const intent=++this.intent;this.busy=true;this.update()
+    if(this.disposed||this.mode==='recording'||!this.panel.hidden)return
+    if(this.rearming){this.keyboardPending=true;return}
+    if(this.busy)return
+    const intent=++this.intent
+    this.starting=true;this.processing=false;this.failure=undefined;this.busy=true;this.update()
     try{
       if(this.stopping)await this.stopping
       if(intent!==this.intent)return
@@ -268,15 +301,19 @@ export class TideWakeController {
       if(wasListening)await this.control('disable')
       if(intent!==this.intent)return
       await this.microphone()
-      if(intent!==this.intent){await this.releaseMicrophone();return}
+      if(intent!==this.intent)return
       this.beginRecording(new Float32Array(),'keyboard')
-    }catch(error){await this.pause();this.error(error)}finally{this.busy=false;this.update()}
+    }catch(error){
+      if(intent===this.intent){await this.pause();this.error(error)}
+    }finally{this.starting=false;this.busy=false;this.update()}
   }
   beginRecording(samples,source,verificationMs) {
     if(this.background){const home=this.document.getElementById('tide-home');if(home)home.hidden=false;this.document.body.setAttribute('data-tide-home-active','');this.document.getElementById('tide-return')?.setAttribute('hidden','')}
-    this.clearRecording();this.lastVoiceSecond=0;this.failure=undefined;this.processing=false;this.recordingSource=source;this.mode='recording';this.queue=[];this.frame=[];this.recordedSize=samples.length
+    this.captureId++;this.starting=false
+    this.recorded=[];this.lastVoiceSecond=0;this.failure=undefined;this.processing=false;this.recordingSource=source;this.mode='recording';this.queue=[];this.frame=[];this.recordedSize=samples.length
     this.recordPanel.hidden=true;this.recordLabel.textContent=this.text.recording
-    this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-start',{detail:{source,verificationMs,samples}}))
+    this.showPresence()
+    this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-start',{detail:{source,verificationMs,samples,captureId:this.captureId}}))
     this.update()
   }
   error(error) {
@@ -286,18 +323,37 @@ export class TideWakeController {
     this.feedback.textContent=this.failure;this.summary.textContent=this.failure
     this.showPresence()
   }
+  // Meeting capture has a separate lifetime from wake detection, ASR and task execution.
+  get micState() {
+    if(this.mode==='recording')return 'recording'
+    if(this.failure)return 'error'
+    if(this.mode==='listening')return 'wake'
+    if(this.starting || this.rearming)return 'starting'
+    if(this.status.registered && (this.wakePaused||this.paused))return 'paused'
+    return 'off'
+  }
   showPresence() {
+    const state=this.micState
     const zh=this.text===copy.zh
-    const active=this.mode==='recording'
-    const seconds=Math.floor(this.recordedSize/16000)
-    const duration=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
-    this.presence.toggleAttribute('data-active',active)
-    this.stopButton.hidden=!active
-    this.presence.firstChild.textContent=active?(zh?'录音中 ':'Recording ')+duration:
-      this.failure?(zh?'语音已暂停 · 请检查语音设置':'Voice paused · Check settings'):
-      this.processing?(zh?'整理中':'Processing'):''
-    this.standby.hidden=this.mode!=='listening' || !!this.failure || !!this.processing
-    this.presence.toggleAttribute('data-processing',!active && this.processing && !this.failure)
+    const label=micLabels[zh?'zh':'en'][state]
+    this.presence.dataset.state=state
+    const home=this.document.getElementById('tide-home')
+    if(home)home.dataset.micState=state
+    this.presence.toggleAttribute('data-active',state==='recording')
+    this.stopButton.hidden=state!=='recording'
+    this.presence.firstChild.textContent=state==='error'||state==='starting'?label:''
+    this.standby.hidden=!['off','paused','wake'].includes(state)
+    this.standby.title=label+(zh?' · 双击空格开始录音':' · Double-tap Space to record')
+    this.standby.setAttribute('aria-label',this.standby.title)
+    this.presence.toggleAttribute('data-processing',state==='off' && !!this.processing)
+  }
+  setWakePaused(paused) {
+    this.wakePaused=paused
+    try {this.document.defaultView.localStorage.setItem('dsh.wake.paused',paused?'1':'0')}
+    catch { /* Keep the preference for this window if storage is unavailable. */ }
+  }
+  resumeWake(){
+    if(!this.wakePaused && !this.failure && !this.disposed)return this.listen()
   }
   update() {
     this.showPresence()
@@ -316,11 +372,16 @@ export class TideWakeController {
     this.prompt.hidden=this.stage==='next';this.meter.hidden=this.stage!=='listening'
     this.progress.querySelectorAll('i').forEach((dot,i)=>dot.dataset.state=i<n?'done':i===n?'current':'pending')
     this.management.hidden=this.stage!=='manage'
+    this.addVoice.disabled=this.busy
+    if(this.status.voices){
+      this.management.querySelector('summary').textContent=this.text===copy.zh?'管理声纹 · '+this.status.voices+' 组':'Voiceprints · '+this.status.voices
+      this.buttons.reset.textContent=this.text===copy.zh?'重新录入（替换全部）':'Replace all voiceprints'
+    }
     this.buttons.close.textContent=this.stage==='manage'||this.stage==='complete'?w.back:w.cancel
     const labels={phrase:w.start,preparing:w.loading,listening:w.hearing,checking:w.processing,next:w.next(n+1),retry:w.retry,
-      saving:w.saving,'save-error':w.saveRetry,complete:w.activate,manage:listening?this.text.disable:w.activate}
+      saving:w.saving,'save-error':w.saveRetry,complete:w.activate,manage:(listening||this.resumeOnClose)?this.text.disable:this.text.enable}
     this.buttons.primary.textContent=labels[this.stage]??w.start
-    this.buttons.primary.hidden=['listening','checking','saving','manage'].includes(this.stage)
+    this.buttons.primary.hidden=['listening','checking','saving'].includes(this.stage)
     this.buttons.primary.disabled=!this.bridge||!this.status.ready||this.busy||['listening','checking','saving'].includes(this.stage)
     this.buttons.reset.disabled=this.busy;this.buttons.delete.disabled=this.busy||!this.status.registered
     this.openButton=this.settingsTarget()
@@ -342,7 +403,13 @@ export class TideWakeController {
     else if(this.stage==='next'||this.stage==='retry')await this.startSample()
     else if(this.stage==='save-error')await this.saveEnrollment()
     else if(this.stage==='complete'||this.stage==='manage'){
-      if(this.mode==='listening'){this.resumeOnClose=false;await this.pause();this.update();return}
+      if(this.mode==='listening'||(this.stage==='manage' && this.resumeOnClose)){
+        this.resumeOnClose=false
+        this.setWakePaused(true)
+        await this.pause()
+        return
+      }
+      this.setWakePaused(false)
       this.feedback.textContent=this.wizardText.activating
       await this.listen()
       if(this.mode==='listening')this.finishSettings()
@@ -353,9 +420,10 @@ export class TideWakeController {
     this.busy=true;this.feedback.textContent=this.text.loading;this.update()
     try {this.status=await this.bridge.control('status');this.feedback.textContent=this.status.registered?this.text.registered:this.text.ready;if(this.status.registered)this.input.value=this.status.phrase}
     catch(error){this.error(error)}finally{this.busy=false;this.update()}
-    this.observer=new MutationObserver(()=>{this.update();if((this.background||this.document.getElementById('tide-home')?.hidden!==true)&&this.panel.hidden&&this.status.registered&&!this.processing)void this.listen()});this.observer.observe(this.document.getElementById('tide-home'),{attributes:true,attributeFilter:['hidden']})
+    if(this.disposed)return
+    this.observer=new this.document.defaultView.MutationObserver(()=>{this.update();if((this.background||this.document.getElementById('tide-home')?.hidden!==true)&&this.panel.hidden&&this.status.registered&&!this.processing)void this.resumeWake()});this.observer.observe(this.document.getElementById('tide-home'),{attributes:true,attributeFilter:['hidden']})
     // Saved voiceprint is explicit permission to resume local listening on a new launch.
-    if(this.status.registered&&this.document.getElementById('tide-home')?.hidden!==true)await this.listen()
+    if(this.status.registered&&this.document.getElementById('tide-home')?.hidden!==true)await this.resumeWake()
   }
   async control(method,payload={}) {
     const operation=this.bridge.control(method,payload);this.controlOperation=operation
@@ -365,8 +433,8 @@ export class TideWakeController {
   async openSettings() {
     if(this.busy)return
     if(this.mode==='recording')this.finishRecording()
-    this.resumeOnClose=this.mode==='listening'
-    this.stage=this.status.registered?'manage':'phrase';this.resetSpace();this.panel.hidden=false
+    this.resumeOnClose=this.mode==='listening'||(this.processing && this.status.registered && !this.wakePaused)
+    this.appending=false;this.stage=this.status.registered?'manage':'phrase';this.resetSpace();this.panel.hidden=false
     if(!this.failure)this.feedback.textContent=!this.bridge?this.text.noBridge:this.status.registered?this.wizardText.disabled:this.wizardText.intro
     this.notifySheet('page',{page:'voice'});this.update()
     this.settingsPause=this.mode==='listening'?this.pause():undefined
@@ -382,13 +450,13 @@ export class TideWakeController {
       await this.settingsPause
       if(this.testing){await this.cancelTest();this.testing=false;this.testView.root.hidden=true}
       await this.cancelEnrollment();this.finishSettings(all)
-      if(this.resumeOnClose&&this.status.registered&&!this.processing)await this.listen()
+      if(this.resumeOnClose&&this.status.registered&&!this.processing)await this.resumeWake()
     } finally {this.closingSettings=false}
   }
   async resetWizard() {
     if(this.busy)return
     await this.pause();await this.cancelEnrollment()
-    this.stage='phrase';this.failure=undefined;this.feedback.textContent=this.wizardText.intro;this.management.open=false
+    this.appending=false;this.stage='phrase';this.failure=undefined;this.feedback.textContent=this.wizardText.intro;this.management.open=false
     this.update();this.input.focus()
   }
   async beginEnrollment() {
@@ -398,27 +466,55 @@ export class TideWakeController {
     try {
       await this.pause()
       if(wizard!==this.wizardRevision)return
-      await this.control('begin',{phrase:this.input.value})
+      await this.control('begin',{phrase:this.input.value,...(this.appending?{append:true}:{})})
       if(wizard!==this.wizardRevision)return
       this.enrolling=true;this.enrollPhrase=this.input.value.trim();this.stage='preparing'
     }catch(error){if(wizard===this.wizardRevision){this.stage='phrase';this.error(error)}}finally{this.busy=false;this.update()}
     if(wizard===this.wizardRevision&&this.enrolling)await this.startSample()
   }
   async microphone() {
-    if(this.stream)return
+    if(this.stream){
+      if(this.context?.state!=='running'||this.stream.getAudioTracks().some(track=>track.readyState!=='live'||track.muted))
+        throw new Error('microphone_ended')
+      return
+    }
     const generation=++this.generation
     const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
     if(generation!==this.generation){stream.getTracks().forEach(t=>t.stop());throw new Error('capture_cancelled')}
-    const context=new AudioContext({latencyHint:'interactive'});this.stream=stream;this.context=context
+    this.stream=stream
     try{
+      const context=this.context=new AudioContext({latencyHint:'interactive'})
       await context.audioWorklet.addModule('/tide-pcm-worklet.js')
       if(generation!==this.generation)throw new Error('capture_cancelled')
       this.resampler=new Resampler(context.sampleRate);this.ring=new CaptureRing();this.frame=[];this.queue=[]
       this.node=new AudioWorkletNode(context,'tide-pcm');this.source=context.createMediaStreamSource(stream);this.silent=context.createGain();this.silent.gain.value=0
-      this.node.port.onmessage=event=>this.onSamples(this.resampler.push(event.data))
+      this.node.port.onmessage=event=>{
+        if(generation===this.generation)this.onSamples(this.resampler.push(event.data))
+      }
       this.source.connect(this.node);this.node.connect(this.silent);this.silent.connect(context.destination);await context.resume()
-      for(const track of stream.getTracks())track.onended=()=>{if(this.testing)void this.failTest(new Error('microphone_ended'));else if(this.enrolling)void this.failSample(new Error('microphone_ended'));else{void this.pause();this.error(new Error('microphone_ended'))}}
-    }catch(error){await this.releaseMicrophone();throw error}
+      if(generation!==this.generation)throw new Error('capture_cancelled')
+      const tracks=stream.getAudioTracks()
+      if(!tracks.length || tracks.some(track=>track.readyState!=='live'||track.muted) || context.state!=='running')
+        throw new Error('microphone_ended')
+      const interrupted=()=>{
+        if(generation!==this.generation)return
+        const error=new Error('microphone_ended')
+        if(this.testing)void this.failTest(error)
+        else if(this.enrolling)void this.failSample(error)
+        else {
+          // Finalize buffered speech exactly once, and leave recovery to an explicit retry.
+          if(this.mode==='recording')this.finishRecording('microphone-ended')
+          else void this.pause()
+          this.error(error)
+        }
+      }
+      for(const track of tracks)track.onended=track.onmute=interrupted
+      context.onstatechange=()=>{if(context.state!=='running')interrupted()}
+      this.node.onprocessorerror=interrupted
+    }catch(error){
+      if(generation===this.generation)await this.releaseMicrophone()
+      throw error
+    }
   }
   onSamples(values) {
     if(!values.length||this.mode==='idle')return
@@ -443,10 +539,9 @@ export class TideWakeController {
       this.recordedSize+=samples.length
       if(samples.some(x=>Math.abs(x)>.035))this.lastVoiceSecond=before
       this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-audio',{detail:{samples}}))
-      if(Math.floor(this.recordedSize/16000)!==before)this.showPresence()
+
     }
     else if(this.mode==='listening'){
-      if (this.document.getElementById('tide-outline')?.matches('[data-speaking],[data-recording-video]')) return
       this.frame.push(...values)
       while(this.frame.length>=1280){this.queue.push(Float32Array.from(this.frame.splice(0,1280)));if(this.queue.length>8){void this.pause();this.error(new Error('audio_backlog'));return}}
       void this.pump()
@@ -465,28 +560,50 @@ export class TideWakeController {
         }else if(result.kind==='rejected'||result.kind==='timeout')this.feedback.textContent=result.kind==='timeout'?this.text.timeout:this.text.rejected
         else if(result.kind==='inactive'){await this.pause();break}
       }
-    }catch(error){await this.pause();this.error(error)}finally{this.pumping=false}
+    }catch(error){if (revision===this.revision && this.mode==='listening'){await this.pause();this.error(error)}}finally{this.pumping=false}
   }
   async listen(){
-    if(this.busy||this.testing||this.processing||this.mode==='recording'||this.mode==='listening'||!this.status.registered)return
+    if(this.disposed||this.busy||this.testing||this.processing||this.mode==='recording'||this.mode==='listening'||!this.status.registered)return
     const intent=++this.intent
-    this.busy=true;this.update()
+    this.paused=false;this.failure=undefined;this.busy=true;this.rearming=true;this.update()
     try{
       if(this.stopping)await this.stopping
       if(intent!==this.intent)return
       await this.control('enable')
       if(intent!==this.intent)return
       await this.microphone()
-      if(intent!==this.intent){await this.releaseMicrophone();return}
+      if(intent!==this.intent)return
       this.mode='listening';this.feedback.textContent=this.text.listening
     }
-    catch(error){await this.pause();this.error(error)}finally{this.busy=false;this.update()}
+    catch(error){if(intent===this.intent){await this.pause();this.error(error)}}finally{
+      this.busy=false
+      this.rearming=false
+      const pending=this.keyboardPending
+      this.keyboardPending=false
+      this.update()
+      if(pending && intent===this.intent && this.ownsSpace({})) void this.startRecordingFromKeyboard()
+    }
   }
-  async pause(){this.intent++;this.mode='idle';this.queue=[];this.frame=[];this.revision++;await this.releaseMicrophone();if(this.bridge)try{await this.control('disable')}catch(error){this.error(error)}this.update()}
+  async pause(){
+    const intent=++this.intent
+    this.keyboardPending=false
+    this.starting=false
+    this.rearming=false
+    this.processing=false
+    this.paused=!!this.status.registered
+    if(this.mode==='recording')this.finishRecording('pause')
+    this.mode='idle';this.queue=[];this.frame=[];this.revision++
+    this.showPresence()
+    await this.releaseMicrophone()
+    if(this.bridge && intent===this.intent)try{await this.control('disable')}catch(error){this.error(error)}
+    this.update()
+  }
   async releaseMicrophone(){
-    this.generation++;if(this.node)this.node.port.onmessage=null
+    this.generation++
+    if(this.node){this.node.port.onmessage=null;this.node.onprocessorerror=null}
+    if(this.context)this.context.onstatechange=null
     this.source?.disconnect();this.node?.disconnect();this.silent?.disconnect()
-    this.stream?.getTracks().forEach(t=>{t.onended=null;t.stop()});this.stream=undefined
+    this.stream?.getTracks().forEach(t=>{t.onended=t.onmute=null;t.stop()});this.stream=undefined
     const context=this.context;this.context=undefined;if(context)await context.close()
   }
   async pumpSample() {
@@ -555,6 +672,7 @@ export class TideWakeController {
       this.enrolling=false;this.stage='complete';this.feedback.textContent=this.wizardText.saved(this.status.phrase)
     }catch(error){if(wizard===this.wizardRevision){this.stage='save-error';this.error(error)}}finally{this.busy=false;this.update()}
     if(wizard===this.wizardRevision&&this.stage==='complete'){
+      this.setWakePaused(false)
       await this.listen()
       if(this.mode==='listening')this.finishSettings()
     }
@@ -579,11 +697,14 @@ export class TideWakeController {
   finishRecording(reason){
     if(this.mode!=='recording')return
     const audioSeconds=this.recordedSize/16000
-    this.mode='idle';this.processing=reason!=='processing-error'&&reason!=='navigation';this.stopping=this.releaseMicrophone();this.recorded=[];this.recordedSize=0;this.recordPanel.hidden=true;this.update()
-    this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-stop',{detail:{source:this.recordingSource??'verified-wake',reason,audioSeconds}}))
+    this.mode='idle'
+    this.paused=false
+    this.processing=!['navigation','pause','microphone-ended'].includes(reason)
+    this.stopping=this.releaseMicrophone().catch(error=>this.error(error));this.recorded=[];this.recordedSize=0;this.recordPanel.hidden=true;this.update()
+    this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-stop',{detail:{source:this.recordingSource??'verified-wake',reason,audioSeconds,captureId:this.captureId}}))
   }
   clearRecording(){this.document.dispatchEvent(new this.document.defaultView.CustomEvent('tide:recording-discard'));this.recorded=[];this.recordedSize=0;this.recordPanel.hidden=true}
-  async shutdown(){this.presence.remove();this.document.removeEventListener('tide:leave-voice-settings',this.onLeaveSettings);this.removeBackground?.();if(this.testing)await this.cancelTest();await this.cancelEnrollment();clearTimeout(this.sampleTimer);this.document.removeEventListener('tide:open-voice-settings',this.onOpenSettings);this.document.removeEventListener('tide:finish-recording',this.onFinishRequest);this.document.removeEventListener('tide:processing-complete',this.onProcessingComplete);this.document.removeEventListener('tide:processing-error',this.onProcessingError);this.observer?.disconnect();this.document.removeEventListener('keydown',this.onKeyboard);this.document.defaultView.removeEventListener('keydown',this.onSpace,true);this.document.defaultView.removeEventListener('keyup',this.onKeyUp,true);this.document.defaultView.removeEventListener('blur',this.onBlur);this.resetSpace();this.document.removeEventListener('visibilitychange',this.onVisibility);this.document.getElementById('tide-switch')?.removeEventListener('click',this.onSwitch);await this.pause();this.clearRecording()}
+  async shutdown(){this.disposed=true;this.presence.remove();this.document.removeEventListener('tide:leave-voice-settings',this.onLeaveSettings);this.removeBackground?.();if(this.testing)await this.cancelTest();await this.cancelEnrollment();clearTimeout(this.sampleTimer);this.document.removeEventListener('tide:open-voice-settings',this.onOpenSettings);this.document.removeEventListener('tide:finish-recording',this.onFinishRequest);this.document.removeEventListener('tide:processing-complete',this.onProcessingComplete);this.document.removeEventListener('tide:processing-error',this.onProcessingError);this.observer?.disconnect();this.document.removeEventListener('keydown',this.onKeyboard);this.document.defaultView.removeEventListener('keydown',this.onSpace,true);this.document.defaultView.removeEventListener('keyup',this.onKeyUp,true);this.document.defaultView.removeEventListener('blur',this.onBlur);this.resetSpace();this.document.removeEventListener('visibilitychange',this.onVisibility);this.document.getElementById('tide-switch')?.removeEventListener('click',this.onSwitch);await this.pause();this.clearRecording()}
 }
 
 if(typeof document!=='undefined'&&document.getElementById('tide-home')){

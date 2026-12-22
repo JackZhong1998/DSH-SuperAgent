@@ -586,6 +586,14 @@ export const InputBar = memo(function InputBar({
                 : renderSlot('conversation.input.right', {})}
               {sessionId === undefined ? null : renderSlot('conversation.input.model', { locked: modelSeatLocked })}
             </div>
+            {occurrence === 'main' && !activity && sessionId !== undefined && typeof document !== 'undefined' && document.getElementById('tide-home') && (
+              <button type="button" data-meeting-context="" onMouseDown={keepFocus}
+                title={document.body.dataset.tideLocale === 'zh' ? '带着当前对话开个会' : 'Meet about this conversation'}
+                aria-label={document.body.dataset.tideLocale === 'zh' ? '带着当前对话开个会' : 'Meet about this conversation'}
+                onClick={() => document.dispatchEvent(new CustomEvent('meeting:open', { detail: { mode: 'context', sessionId } }))}>
+                <span className="tide-mode-orb" aria-hidden="true" />
+              </button>
+            )}
             {input === undefined || sessionId === undefined ? null : <div className={activity ? css.activityExpanded : css.activity}>
               {renderSlot('conversation.input.activity', { locked, onActiveChange: setActivity })}
             </div>}

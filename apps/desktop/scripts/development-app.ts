@@ -32,7 +32,7 @@ export function prepareDevelopmentApp(options: DevelopmentAppOptions): string {
   const executable = join(bundle, 'Contents', 'MacOS', 'HarnessDev')
   const stamp = join(bundle, 'Contents', 'Resources', 'dsh-development.json')
   const launcher = developmentLauncher(options, bundle)
-  const icon = join(options.appRoot, 'resources', 'white-orb.icns')
+  const icon = join(options.appRoot, 'resources', 'dock.icns')
   const iconHash = createHash('sha256').update(readFileSync(icon)).digest('hex')
   const identity = JSON.stringify({ ...options, launcher, cameraUsage, iconHash, plist: readFileSync(join(source, 'Contents', 'Info.plist'), 'utf8') })
   if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== identity) {
@@ -45,13 +45,13 @@ export function prepareDevelopmentApp(options: DevelopmentAppOptions): string {
       CFBundleDisplayName: 'Harness Dev',
       NSCameraUsageDescription: cameraUsage,
       CFBundleExecutable: 'HarnessDev',
-      CFBundleIconFile: 'white-orb.icns',
+      CFBundleIconFile: 'dock.icns',
       CFBundleURLTypes: [{ CFBundleURLName: 'DeepSeek Harness', CFBundleURLSchemes: ['dsh'], CFBundleTypeRole: 'Viewer' }],
     }
     for (const [key, value] of Object.entries(values)) {
       execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])
     }
-    copyFileSync(icon, join(bundle, 'Contents', 'Resources', 'white-orb.icns'))
+    copyFileSync(icon, join(bundle, 'Contents', 'Resources', 'dock.icns'))
     writeFileSync(executable, launcher, { mode: 0o755 })
     writeFileSync(stamp, identity, { mode: 0o600 })
     execFileSync('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', bundle], { stdio: 'pipe' })

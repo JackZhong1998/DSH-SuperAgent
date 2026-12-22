@@ -1,0 +1,101 @@
+{
+  "fallback": {
+    "turns": 64,
+    "p50": 0.29,
+    "p95": 0.61,
+    "max": 2.44,
+    "caption": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "inbox": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "history": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "recorder": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "speed": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    }
+  },
+  "reference": {
+    "turns": 64,
+    "p50": 0.23,
+    "p95": 0.31,
+    "max": 0.39,
+    "caption": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "inbox": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "history": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "recorder": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "speed": {
+      "pass": 64,
+      "total": 64,
+      "fail": []
+    },
+    "notAnIdea": {
+      "pass": 16,
+      "total": 16,
+      "fail": []
+    },
+    "correction": {
+      "pass": 0,
+      "total": 8,
+      "fail": [
+        "B2",
+        "G2",
+        "I2",
+        "M2",
+        "M3",
+        "N2",
+        "N3",
+        "P3"
+      ]
+    },
+    "separate": {
+      "pass": 0,
+      "total": 7,
+      "fail": [
+        "C1",
+        "L1",
+        "N1",
+        "O1",
+        "O2",
+        "O3",
+        "P1"
+      ]
+    },
+    "dedup": {
+      "pass": 1,
+      "total": 1,
+      "fail": []
+    }
+  }
+}

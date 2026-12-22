@@ -106,7 +106,9 @@ test('only scrolling is explained; camera is off until opted in; popup supports 
   try {
     assert.equal(f.requests(), 0); assert.equal(f.controller.toggle.checked, false)
     f.controller.button.click(); assert.equal(f.controller.panel.hidden, false)
-    assert.equal(f.controller.button.getAttribute('aria-label'),'设置')
+    assert.equal(f.controller.button.getAttribute('aria-label'),'信息')
+    assert.equal(f.controller.button.querySelector('.info-label').hidden,false)
+    assert.equal(f.controller.dot,f.controller.button.querySelector('.gesture-dot'))
     const { panel, sheet } = f.controller
     assert.equal(panel.querySelector('[data-page="guide"]').hidden, true)
     panel.querySelector('[data-go="guide"]').click()
@@ -183,4 +185,22 @@ test('background suspension retains the switch and focus resumes automatically',
     await new Promise(done => setImmediate(done)); assert.equal(f.requests(), 2)
     assert.equal(f.controller.state, 'waiting')
   } finally { f.controller.dispose(); f.dom.window.close() }
+})
+
+test('information groups meeting sources by topic and reopens the selected session',()=>{
+  const f=fixture()
+  try {
+    const d=f.document
+    d.addEventListener('meeting:catalog',e=>{e.detail.meetings=['a','b'].map(id=>({id,title:'字幕识别',updatedAt:Date.now()}))})
+    let target
+    d.addEventListener('meeting:open',e=>{target=e.detail.sessionId})
+    f.controller.button.click()
+    f.controller.panel.querySelector('[data-go=memory]').click()
+    const page=f.controller.panel.querySelector('[data-page=memory]')
+    assert.match(page.textContent,/共 2 条历史记录 · 会议 2 条 · 对话 0 条/)
+    assert.match(page.textContent,/产品研发 · 2/)
+    assert.match(page.textContent,/语音交互 · 2/)
+    page.querySelector('button').click()
+    assert.equal(target,'a')
+  } finally { f.dom.window.close() }
 })

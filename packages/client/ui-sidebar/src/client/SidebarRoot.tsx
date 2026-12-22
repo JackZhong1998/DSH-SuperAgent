@@ -375,6 +375,16 @@ export function SidebarRoot({
               </Tooltip>
             ),
           })}
+          {typeof document !== 'undefined' && document.getElementById('tide-home') && (
+            <button type="button" className={css.newSession} data-meeting-new=""
+              aria-label={document.body.dataset.tideLocale === 'zh' ? '开个会' : 'New meeting'}
+              onClick={() => document.dispatchEvent(new CustomEvent('meeting:open', { detail: { mode: 'new' } }))}>
+              <span className={css.newSessionContent}>
+                <span className="tide-mode-orb" aria-hidden="true" />
+                {wide && <span>{document.body.dataset.tideLocale === 'zh' ? '开个会' : 'New meeting'}</span>}
+              </span>
+            </button>
+          )}
         </div>
       )}
 

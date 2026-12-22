@@ -49,7 +49,18 @@ describe('Session-list metadata', () => {
     const latest = prompt(session)
     expect(read(session)).toEqual({ blank: false, lastPromptAt: latest.time })
     expect(ctx.sessionProjections.snapshot(session).values.sessionListMetadata).toEqual(read(session))
-    expect(ctx.sessionProjections.checkpoint(session).sessionListMetadata?.ver).toBe(1)
+    expect(ctx.sessionProjections.checkpoint(session).sessionListMetadata?.ver).toBe(2)
+  })
+
+  it.each(['【开个会】', '【潮汐】'])('retains meeting identity after renaming %s', async prefix => {
+    const ctx = await setup()
+    await ctx.plugin(TestSessionQueryEngine)
+    const session = ctx.sessions.create()
+    session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: prefix + '讨论用户需求' }], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    session.append('session/title', { title: '用户需求', messageSeqs: [], source: { kind: 'user' } })
+    expect(ctx.sessionQuery.getListMetadata(session).meeting).toBe(true)
   })
 
   it('releases the projection registration when the query service is disposed', async () => {

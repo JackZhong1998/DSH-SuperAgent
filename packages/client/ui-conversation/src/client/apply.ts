@@ -160,6 +160,16 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
   const fileUploadLimit = config.maxConcurrentFileUploads
   const workspaceNavigation = ctx.get('uiWorkspace') as WorkspaceNavigation
   const uiConversation = new UiConversation(ctx, sessions)
+  if (typeof document !== 'undefined' && document.getElementById('tide-home')) {
+    ctx.effect(() => {
+      const resolveImage = (event: Event): void => {
+        const detail = (event as CustomEvent).detail
+        detail.url = uiConversation.imageUrl(detail.sessionId, detail.attachment)
+      }
+      document.addEventListener('meeting:image', resolveImage)
+      return () => document.removeEventListener('meeting:image', resolveImage)
+    }, 'ui-conversation: resolve meeting reply attachments')
+  }
   uiConversation.userText.register(sessionReferenceRule)
   uiConversation.userText.register(collapseWhitespaceRule)
   uiConversation.userText.register(trimWhitespaceRule)

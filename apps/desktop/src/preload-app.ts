@@ -93,9 +93,6 @@ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
   navigation.addEventListener('navigate', (event) => {
     if (new URL(event.destination.url).protocol === 'about:') event.preventDefault()
   })
-  if (process.isMainFrame) contextBridge.exposeInMainWorld('dshTidePreview', {
-    render: (markup: string) => ipcRenderer.invoke(DESKTOP_IPC.tidePreview, markup),
-  })
   if (process.isMainFrame) contextBridge.exposeInMainWorld('dshWake', {
     control: (method: string, payload: object = {}) => ipcRenderer.invoke('dsh-desktop:wake-control', method, payload),
     audio: (payload: { samples: Float32Array; revision: number }) => ipcRenderer.invoke('dsh-desktop:wake-audio', payload),

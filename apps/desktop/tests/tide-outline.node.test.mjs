@@ -3,39 +3,23 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { JSDOM } from 'jsdom'
-import { TideOutlineController, renderOutline, followTranscript } from '../renderer/tide-outline.js'
+import { TideOutlineController, followTranscript } from '../renderer/tide-outline.js'
 import { LiveTranscript } from '../voice-pipeline/transcript.mjs'
 import { EndpointDetector } from '../voice-pipeline/endpoint.mjs'
-import { parseOutline, wave, summarize } from '../voice-pipeline/plugin.mjs'
-import { createRequire } from 'node:module'
-const require = createRequire(new URL('../../../node_modules/.pnpm/node_modules/test.js', import.meta.url))
-const { Context } = await import(require.resolve('@deepseek-ai/cordis'))
-const { default: Sessions } = await import(require.resolve('@deepseek-ai/dsh-session'))
 const tick = () => new Promise(resolve => setImmediate(resolve))
 function fixture(request, follow) {
   const dom = new JSDOM('<html lang="zh"><body><main id="tide-home"></main><button id="tide-switch"></button></body></html>', { pretendToBeVisual: true })
   const c = new TideOutlineController({ document: dom.window.document, request, follow })
   return { dom, c, emit: (name, detail = {}) => dom.window.document.dispatchEvent(new dom.window.CustomEvent(name, { detail })) }
 }
-test('outline validates model JSON and renders untrusted strings only as text', () => {
-  const value = parseOutline('{"title":"<img src=x>","points":[{"lead":"重点","text":"不得执行"}]}')
-  const dom = new JSDOM('<div id="result"></div>')
-  renderOutline(dom.window.document, dom.window.document.getElementById('result'), value)
-  assert.equal(dom.window.document.querySelector('img'), null)
-  assert.equal(dom.window.document.querySelector('strong').textContent, '重点')
-  assert.throws(() => parseOutline('{"title":"","points":[]}'))
-  const audio = wave(new Float32Array([0, 1, -1]))
-  assert.equal(audio.readUInt32LE(24), 16000)
-  assert.equal(audio.readInt16LE(48), -32768)
-  dom.window.close()
-})
 test('manual stop waits for the in-flight audio request and drains the last samples before one finish', async () => {
   let release; const calls = []
   const page = fixture(async (op, payload) => {
     calls.push(op)
+    if (op === 'create') return {sessionId:'one'}
     if (op === 'start') return { id: 'one' }
     if (op === 'audio') { if (!release) await new Promise(resolve => { release = resolve }); return { complete: false } }
-    if (op === 'finish') return { text: '今天做两个功能', outline: { title: '开发计划', points: [{ lead: '两个功能', text: '先验证再上线' }] } }
+    if (op === 'finish') return { text: '今天做两个功能' }
     return {}
   })
   try {
@@ -44,37 +28,8 @@ test('manual stop waits for the in-flight audio request and drains the last samp
     page.emit('tide:recording-stop'); await tick()
     assert.deepEqual(calls, ['start', 'audio'])
     release(); await tick(); await tick()
-    assert.deepEqual(calls, ['start', 'audio', 'audio', 'finish'])
-    assert.equal(page.c.content.querySelector('h1').textContent, '开发计划')
-  } finally { await page.c.dispose(); page.dom.window.close() }
-})
-test('transcription results never end capture; only manual stop finishes the turn', async () => {
-  let stops = 0; const calls = []
-  const page = fixture(async op => {
-    calls.push(op)
-    if (op === 'start') return { id: 'two' }
-    if (op === 'audio') return { complete: true, text: '这句说完了。', revision: 1 }
-    return { text: '这句说完了。' }
-  })
-  page.dom.window.document.addEventListener('tide:finish-recording', () => stops++)
-  try {
-    page.emit('tide:recording-start', { samples: new Float32Array(3200).fill(.1) }); await tick()
-    assert.equal(page.c.original.textContent, '这句说完了。')
-    page.emit('tide:recording-audio', { samples: new Float32Array(3200) }); await tick()
-    page.emit('tide:recording-audio', { samples: new Float32Array(3200).fill(.1) }); await tick()
-    assert.equal(stops, 0); assert.deepEqual(calls, ['start', 'audio', 'audio', 'audio'])
-    page.emit('tide:recording-stop'); await tick()
-    assert.deepEqual(calls.slice(-2), ['finish', 'report'])
-  } finally { await page.c.dispose(); page.dom.window.close() }
-})
-test('cancel prevents late results from replacing a newer display', async () => {
-  let release
-  const page = fixture(async op => op === 'start' ? { id: 'three' } : op === 'finish' ? await new Promise(resolve => { release = resolve }) : {})
-  try {
-    page.emit('tide:recording-start'); await tick(); page.emit('tide:recording-stop'); await tick()
-    page.emit('tide:recording-discard')
-    release({ text: 'old', outline: { title: 'old', points: [] } }); await tick()
-    assert.equal(page.c.content.textContent, '')
+    assert.deepEqual(calls, ['start', 'audio', 'audio', 'finish','classify','create','send','canvas'])
+    assert.equal(page.c.live.textContent, '今天做两个功能')
   } finally { await page.c.dispose(); page.dom.window.close() }
 })
 test('semantic boundaries submit new speech once; manual finish drains the remaining tail', async () => {
@@ -109,19 +64,7 @@ test('semantic detector checks a paused phrase once; a delayed result keeps its 
   assert.equal(calls, 2)
 })
 test('real Silero trims speech, accepts new audio after a 125-second pause, and drains at manual stop', async () => {
-  const models = new URL('../resources/voice-models/', import.meta.url)
-  const model = fileURLToPath(new URL('semantic-turn/silero_vad.onnx', models))
-  const bytes = readFileSync(new URL('sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20/test_wavs/zh_1.wav', models))
-  let pcm
-  for (let offset = 12; offset + 8 <= bytes.length;) {
-    const length = bytes.readUInt32LE(offset + 4)
-    if (bytes.toString('ascii', offset, offset + 4) === 'data') {
-      pcm = Float32Array.from({ length: length / 2 }, (_, i) => bytes.readInt16LE(offset + 8 + i * 2) / 32768)
-      break
-    }
-    offset += 8 + length + length % 2
-  }
-  assert.ok(pcm?.length)
+  const {pcm,model}=sample()
   const signal = new AbortController().signal, batches = []
   const detector = new EndpointDetector({ sileroModel: model, pauseSeconds: .6, maxSegmentSeconds: 15, completionThreshold: .7 }, { predict: async () => ({ probability: .99 }) })
   const live = new LiveTranscript({ signal, maxSegmentSamples: 16000 * 15, changed() {},
@@ -148,19 +91,6 @@ test('real Silero trims speech, accepts new audio after a 125-second pause, and 
   assert.equal(batches.length, 2)
   assert.ok(Math.abs(batches[1].length - batches[0].length / 2) < 1600, 'no pause audio is carried into the second request')
 })
-test('streamed text appears before stop and ASR errors do not release the microphone', async () => {
-  let notify, stopped = 0
-  const page = fixture(async op => op === 'start' ? { id: 'live' } : {}, async (_id, onValue) => { notify = onValue })
-  page.dom.window.document.addEventListener('tide:finish-recording', () => stopped++)
-  try {
-    page.emit('tide:recording-start'); await tick()
-    notify({ text: '边说边显示', revision: 1 })
-    assert.equal(page.c.original.textContent, '边说边显示'); assert.equal(page.c.original.hidden, false)
-    notify({ text: '旧内容', revision: 0 }); assert.equal(page.c.original.textContent, '边说边显示')
-    notify({ text: '边说边显示', revision: 1, error: 'service-unavailable' }); assert.equal(stopped, 0)
-    assert.ok(page.c.run); assert.match(page.c.status.textContent, /已保留/)
-  } finally { await page.c.dispose(); page.dom.window.close() }
-})
 test('SSE reader handles split network chunks without losing transcript text', async () => {
   const previous = globalThis.fetch, values = []
   globalThis.fetch = async () => new Response(new ReadableStream({ start(controller) {
@@ -170,115 +100,6 @@ test('SSE reader handles split network chunks without losing transcript text', a
   try { await followTranscript('test', value => values.push(value), new AbortController().signal); assert.equal(values[0].text, '测试') }
   finally { globalThis.fetch = previous }
 })
-test('one-shot summary writes reconstructable request and exact output using the real session service', async () => {
-  const ctx = new Context()
-  const fiber = ctx.plugin(Sessions)
-  await fiber
-  let calls = 0, request
-  const facade = { sessions: ctx.sessions, agentDefaultModel: { currentSelection: () => ({ provider: 'fixture', model: 'fixture' }) },
-    llm: { async prepareCall(config) { return { config, async *stream(options) { calls++; request = options
-      yield { type: 'text-delta', index: 0, text: '{"title":"开发计划","points":[{"lead":"两个功能","text":"先验证"}]}' }
-      yield { type: 'finish', reason: { kind: 'stop' } }
-    } } } } }
-  let events
-  ctx.on('session/disposed', session => { events = Array.from({ length: session.seq }, (_, seq) => session.eventAt(seq)) })
-  try {
-    const outline = await summarize(facade, '先做两个功能，先验证', new AbortController().signal, { maxSummaryBytes: 65536 })
-    assert.equal(outline.title, '开发计划'); assert.equal(calls, 1); assert.equal(request.tools, undefined)
-    assert.ok(events.some(e => e.type === 'system/message'))
-    assert.ok(events.some(e => e.type === 'user/message'))
-    assert.ok(events.some(e => e.type === 'assistant/message'))
-  } finally { await fiber.dispose() }
-})
-
-const example = {
-  title: '用户旅程', format: 'flow', invite: true,
-  points: [{ lead: '表达', text: '用户口述', say: '先说说你的想法' }, { lead: '整理', text: '生成汇报', say: '再来看汇报' }],
-  dialogue: { advice: '先测试', questions: [{ ask: '先做哪端？', options: ['桌面', '手机'] }] },
-}
-test('a real Harness turn receives the transcript and clarification without exposing tools', async () => {
-  const { report, parseReport } = await import('../voice-pipeline/report.mjs')
-  const { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } = await import(require.resolve('@deepseek-ai/dsh-agent-loop-testkit'))
-  const { LlmAdapter, createUserMessage } = await import(require.resolve('@deepseek-ai/dsh-llm'))
-  const ctx = new Context()
-  await mountAgentLoopTestDependencies(ctx)
-  await mountAgentLoopTestHarness(ctx)
-  let request
-  ctx.llm.registerAdapter(['mock'], new class extends LlmAdapter {
-    async resolveModel(provider, model) { return { provider, id: model, name: model } }
-    async *stream(options) {
-      request = options
-      const text = JSON.stringify(JSON.stringify(options.messages).includes('实时汇报助手')
-        ? { ops: [{ op: 'append', lead: '迭代' }] } : example)
-      yield { type: 'block-start', index: 0, blockType: 'text' }
-      yield { type: 'text-delta', index: 0, text }
-      yield { type: 'block-end', index: 0, block: { type: 'text', text } }
-      yield { type: 'finish', reason: { kind: 'stop' } }
-    }
-  }())
-  const facade = { agents: ctx.agents, agentDefaultModel: { currentSelection: () => ({ provider: 'mock', model: 'mock' }) } }
-  const result = await report(facade, { text: '产品方案', answers: [{ ask: '先做哪端？', answer: '桌面优先' }] },
-    AbortSignal.timeout(5000), { maxSummaryBytes: 65536 }, createUserMessage)
-  assert.equal(result.format, 'flow')
-  assert.match(JSON.stringify(request.messages), /桌面优先/)
-  assert.equal(request.tools?.length ?? 0, 0)
-  const incremental = await report(facade, { mode: 'quick', text: '再加上迭代', board: result },
-    AbortSignal.timeout(5000), { maxSummaryBytes: 65536 }, createUserMessage)
-  assert.deepEqual(incremental.points.map(p => p.lead), ['表达', '整理', '迭代'])
-  assert.equal(request.tools?.length ?? 0, 0)
-  assert.throws(() => parseReport(JSON.stringify({ ...example, format: 'html' })))
-  assert.throws(() => parseReport(JSON.stringify({ ...example, dialogue: { questions: [{}] } })))
-})
-test('continuous speech coalesces calls, preserves drafts and presents the latest briefing on demand', async () => {
-  let notify, release
-  const reports = [], spoken = []
-  const page = fixture(async (op, payload) => {
-    if (op === 'start') return { id: 'live' }
-    if (op === 'finish') return { text: '说'.repeat(380) }
-    if (op === 'report') {
-      reports.push(payload)
-      if (reports.length === 1) await new Promise(resolve => { release = resolve })
-      if (payload.mode === 'deep') return { ...example, answer: {
-        question: '如何落实？', invite: true, sections: [
-          { heading:'第一步', body:'确定范围', say:'先从核心用户开始验证。' },
-          { heading:'第二步', body:'评估结果', say:'接下来比较留存情况。' },
-        ],
-      } }
-      return example
-    }
-  }, async (_id, callback) => { notify = callback })
-  const { c, dom, emit } = page
-  dom.window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
-  dom.window.speechSynthesis = { speak: item => spoken.push(item), cancel() {} }
-  dom.window.document.addEventListener('tide:finish-recording', () => emit('tide:recording-stop'))
-  const send = n => notify({ text: '说'.repeat(n), revision: n, semanticEnd: n === 80 ? 0 : n })
-  try {
-    emit('tide:recording-start'); await tick()
-    send(80); assert.equal(c.panel.hidden, true); assert.equal(reports.length, 0)
-    send(120); send(250); send(260); assert.equal(reports.length, 1)
-    release(); await tick()
-    assert.equal(reports.length, 2)
-    assert.equal(c.panel.hidden, false)
-    assert.equal(c.content.querySelector('.tide-invite'), null)
-    c.content.querySelector('.tide-choices button').click()
-    send(380)
-    assert.equal(reports.length, 2)
-    assert.equal(c.content.querySelector('input').value, '桌面')
-    c.content.querySelector('.tide-send').click(); await tick()
-    assert.equal(reports[2].answers[0].answer, '桌面')
-    assert.equal(spoken.length, 0)
-    assert.ok(c.content.contains(c.call))
-    c.call.click(); await tick()
-    assert.equal(c.run.done, true)
-    assert.equal(spoken[0].text, '先从核心用户开始验证。')
-    spoken[0].onend()
-    assert.equal(spoken[1].text, '接下来比较留存情况。')
-    c.call.click(); spoken[1].onend()
-    assert.equal(spoken.length, 2)
-    assert.equal(reports.length, 3)
-  } finally { await c.dispose(); dom.window.close() }
-})
-
 test('Smart Turn and ASR can finish in either order without including a later thought', async () => {
   const signal = new AbortController().signal
   let resolveTurn, resolveASR, calls = 0
@@ -290,6 +111,8 @@ test('Smart Turn and ASR can finish in either order without including a later th
   const live = new LiveTranscript({ signal, maxSegmentSamples: 10, changed: value => events.push(value),
     transcribe: async () => ++calls === 1 ? '一' : new Promise(resolve => { resolveASR = resolve }) })
   live.append([{ samples: Float32Array.of(1), end: 8000 }])
+  const marks=[]
+  live.trace=detector.trace=(name,fields)=>marks.push({name,...fields})
   const first = detector.observe(live, signal)
   await tick()
   assert.equal(live.text, '一')
@@ -307,153 +130,13 @@ test('Smart Turn and ASR can finish in either order without including a later th
   detector.total = 102000
   await detector.observe(live, signal); await detector.observe(live, signal)
   assert.equal(events.filter(s => s.deepEnd === 2).length, 1)
+  assert.equal(marks.filter(m=>m.name==='语义提交').length,2)
+  assert.equal(marks.filter(m=>m.name==='静音兜底').length,0)
+  assert.equal(marks.find(m=>m.name==='语义判断').resumed,true)
   detector.activeSince = 102001
   await detector.observe(live, signal)
   assert.equal(live.deepEnd, 0)
   assert.equal(calls, 2)
-})
-
-test('short semantic updates reuse the first three rows and retain an unfinished thought through noop', async () => {
-  const { applyEdits } = await import('../voice-pipeline/report.mjs')
-  let notify
-  const reports = []
-  const page = fixture(async (op, payload) => {
-    if (op === 'start') return { id: 'four' }
-    if (op !== 'report') return {}
-    reports.push(payload)
-    const ops = reports.length === 1 ? ['一','二','三'].map(lead => ({ op: 'append', lead }))
-      : reports.length === 2 ? [{ op: 'noop' }] : [{ op: 'append', lead: '四' }]
-    return applyEdits(payload.board, JSON.stringify({ ops }))
-  }, async (_id, callback) => { notify = callback })
-  const { c, dom, emit } = page
-  const rows = () => [...c.content.querySelectorAll('.tide-point')]
-  try {
-    emit('tide:recording-start'); await tick()
-    notify({ revision: 1, text: '一二三', semanticEnd: 3 }); await tick()
-    const previous = rows()
-    assert.equal(previous.length, 3)
-    notify({ revision: 2, text: '一二三还有', semanticEnd: 5 }); await tick()
-    notify({ revision: 3, text: '一二三还有四', semanticEnd: 5 }); await tick()
-    assert.equal(reports.length, 2)
-    notify({ revision: 3, text: '一二三还有四', semanticEnd: 6 }); await tick()
-    assert.equal(reports[2].text, '还有四')
-    assert.equal(reports[2].mode, 'quick')
-    assert.equal(rows().length, 4)
-    previous.forEach((el, i) => assert.equal(rows()[i], el))
-    assert.equal(rows()[3].textContent, '四')
-  } finally { await c.dispose(); dom.window.close() }
-})
-
-test('a long transcript alone never triggers a report and speech preempts a slow deep review', async () => {
-  const calls = []
-  let notify, release
-  const page = fixture(async (op, payload, signal) => {
-    if (op === 'start') return { id: 'pause' }
-    if (op !== 'report') return {}
-    calls.push({ ...payload, signal })
-    if (calls.length === 1) return await new Promise(resolve => { release = resolve })
-    return example
-  }, async (_id, callback) => { notify = callback })
-  try {
-    page.emit('tide:recording-start'); await tick()
-    const text = '连续讲话'.repeat(100)
-    notify({ text, revision: 1 }); await tick()
-    assert.equal(calls.length, 0)
-    notify({ text, revision: 1, deepEnd: text.length })
-    assert.equal(calls[0].mode, 'deep')
-    notify({ text, revision: 1, speaking: true })
-    assert.equal(calls[0].signal.aborted, true)
-    notify({ text: text + '四', revision: 2, semanticEnd: text.length + 1 })
-    release({ ...example, title: '旧版本' }); await tick()
-    assert.equal(calls[1].mode, 'quick')
-    assert.equal(page.c.content.querySelector('h1').textContent, example.title)
-    const pause = { text: text + '四', revision: 2, deepEnd: text.length + 1 }
-    notify(pause); await tick(); notify(pause); await tick()
-    assert.deepEqual(calls.map(c => c.mode), ['deep', 'quick', 'deep'])
-  } finally { await page.c.dispose(); page.dom.window.close() }
-})
-
-test('edit batches apply in order, reject invalid references atomically and select the two DeepSeek routes', async () => {
-  const { applyEdits, selectReportModel } = await import('../voice-pipeline/report.mjs')
-  const apply = ops => applyEdits(example, JSON.stringify({ ops }))
-  const result = apply([
-    { op: 'append', lead: '听取' }, { op: 'update', index: 1, lead: '讲述' },
-    { op: 'reorder', indices: [3,1,2] }, { op: 'merge', indices: [2,3], lead: '讲完再整理' },
-    { op: 'remove', index: 1 }, { op: 'transform', format: 'map' },
-  ])
-  assert.equal(result.format, 'map')
-  assert.deepEqual(result.points.map(p => p.lead), ['讲完再整理'])
-  assert.throws(() => apply([{ op: 'remove', index: 1 }, { op: 'update', index: 2, lead: '失效' }]))
-  assert.equal(example.points.length, 2)
-  for (const provider of ['deepseek-account','deepseek-official']) {
-    for (const model of ['deepseek-flash','deepseek-v4-pro']) {
-      assert.deepEqual(selectReportModel({provider,model,reasoningEffort:'max'}),{provider,model:'deepseek-flash',reasoningEffort:'off'})
-    }
-  }
-})
-
-test('one recording keeps a single continuous transcript and collapses once per report', async () => {
-  const { c, dom, emit } = fixture(async op => {
-    if (op === 'start') return { id: 'turn' }
-    if (op === 'report') return { title: '计划', points: [{ lead: '日期', text: '明天' }] }
-    return {}
-  })
-  try {
-    emit('tide:recording-start'); await tick()
-    const run = c.run
-    c.transcript({ text: '我们', revision: 1 }, run)
-    c.transcript({ text: '我们\n明天出发', revision: 2 }, run)
-    assert.equal(c.original.textContent, '我们明天出发')
-    assert.equal(c.original.hidden, false)
-    c.transcript({ text: '我们\n明天出发', revision: 2, semanticEnd: 7 }, run)
-    await tick()
-    assert.equal(c.original.hidden, true)
-    assert.equal(c.preview.textContent, '我们明天出发。')
-    c.anchor.click()
-    const text = '我们\n明天出发下午回来。'
-    c.transcript({ text, revision: 3, semanticEnd: text.length }, run)
-    await tick()
-    assert.equal(c.original.hidden, false)
-    assert.equal(c.original.textContent, '我们明天出发。下午回来。')
-    assert.equal(run.text, text)
-    assert.equal(c.timeline.querySelectorAll('.tide-history').length, 0)
-    emit('tide:recording-stop'); await tick()
-    emit('tide:recording-start'); await tick()
-    assert.equal(c.timeline.querySelector('.tide-history p').textContent, '我们明天出发。下午回来。')
-    assert.equal(c.preview.textContent, '')
-  } finally { await c.dispose(); dom.window.close() }
-})
-
-test('folder confirmation responds on the ASR question, tracks removal, and never sends paths or calls the model', async t=>{
-  const calls=[]
-  const {c,dom}=fixture(async op=>{calls.push(op);return {id:'voice'}})
-  t.after(async()=>{await c.dispose();dom.window.close()})
-  c.start({});await tick()
-  const run=c.run
-  run.materials=[{name:'口播',kind:'文件夹',path:'/private/口播'}]
-  const text='你能看到我现在的文件夹吗？'
-  c.update(run,text)
-  assert.match(c.content.textContent,/已关联「口播」.*还没有读取/)
-  assert.doesNotMatch(c.content.textContent,/private/)
-  c.update(run,text,false,{semanticEnd:text.length})
-  run.materials=[]
-  await c.refresh(run,true)
-  assert.match(c.content.textContent,/还没有关联文件夹/)
-  c.update(run,text,true)
-  assert.ok(!calls.includes('report'))
-})
-test('questions about folder contents go straight to the answer model and do not claim access', async t=>{
-  const modes=[]
-  const {c,dom}=fixture(async(op,p)=>{
-    if(op==='report'){modes.push(p.mode);return {noop:true}}
-    return {id:'voice'}
-  })
-  t.after(async()=>{await c.dispose();dom.window.close()})
-  c.start({});await tick()
-  const text='你能看到我现在的文件夹里有多少文件吗？'
-  c.update(c.run,text,false,{semanticEnd:text.length})
-  await tick()
-  assert.deepEqual(modes,['deep'])
 })
 
 test('a failed audio batch cannot block later checkpoints or duplicate retried speech',async()=>{
@@ -472,15 +155,131 @@ test('a failed audio batch cannot block later checkpoints or duplicate retried s
   assert.equal(live.snapshot().error,'service-unavailable')
 })
 
-test('material check is visible even after partial ASR failure and more speech',async t=>{
-  const {c,dom}=fixture(async op=>op==='start'?{id:'r'}:{noop:true})
-  t.after(async()=>{await c.dispose();dom.window.close()})
-  c.start({});await tick()
-  c.run.materials=[{name:'素材目录',kind:'文件夹',path:'/test/素材目录'}]
-  const text='能看到我上传的材料吗？你现在才去打包好打。'
-  c.transcript({revision:1,text,error:'service-unavailable',semanticEnd:text.length},c.run)
+function sample() {
+  const models = new URL('../resources/voice-models/', import.meta.url)
+  const model = fileURLToPath(new URL('semantic-turn/silero_vad.onnx', models))
+  const bytes = readFileSync(new URL('sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20/test_wavs/zh_1.wav', models))
+  let pcm
+  for (let offset = 12; offset + 8 <= bytes.length;) {
+    const length = bytes.readUInt32LE(offset + 4)
+    if (bytes.toString('ascii', offset, offset + 4) === 'data') {
+      pcm = Float32Array.from({ length: length / 2 }, (_, i) => bytes.readInt16LE(offset + 8 + i * 2) / 32768)
+      break
+    }
+    offset += 8 + length + length % 2
+  }
+  assert.ok(pcm?.length)
+  return {pcm,model}
+}
+test('Chinese PCM triggers early recognition without committing preview text',async()=>{
+  const {pcm,model}=sample()
+  async function measure(fast) {
+    const signal=new AbortController().signal
+    const detector=new EndpointDetector({sileroModel:model,pauseSeconds:fast?.4:.6,maxSegmentSeconds:2,maxSilenceSeconds:fast?1.35:5,completionThreshold:.7},{predict:async()=>({probability:1})})
+    let first
+    const live=new LiveTranscript({signal,maxSegmentSamples:32000,changed(){},transcribe:async(_,sig)=>{
+      first??=detector.total/16000
+      return sig===signal?'定稿':'预览'
+    }})
+    const step=fast?1280:3200
+    const audio=new Float32Array(pcm.length+32000)
+    audio.set(pcm)
+    for (let i=0;i<audio.length;i+=step) {
+      const chunk=audio.subarray(i,i+step)
+      if(fast) live.feedLive(detector,chunk)
+      else live.append(detector.feed(chunk))
+      await detector.observe(live,signal)
+      await tick()
+    }
+    assert.match(live.text,/^定稿/u)
+    assert.ok(!live.text.includes('预览'))
+    return first
+  }
+  const before=await measure(false),after=await measure(true)
+  console.log('Chinese PCM first ASR request (seconds)',{before,after})
+  assert.ok(after<before)
+})
+test('late partial never overwrites settled speech',async()=>{
+  const signal=new AbortController().signal
+  let release
+  const live=new LiveTranscript({signal,maxSegmentSamples:32000,changed(){},transcribe:async(_,sig)=>sig===signal?'正式':new Promise(r=>release=r)})
+  const detector={total:16000,activeSince:null,vadOrigin:0,emittedEnd:0,ring:{slice:()=>new Float32Array(16000)}}
+  live.preview(detector)
+  assert.equal(release,undefined)
+  detector.activeSince=0
+  live.preview(detector)
+  live.append([{samples:Float32Array.of(1),end:16000}])
+  live.submit()
+  await live.job
+  release('过期')
   await tick()
-  assert.match(c.content.textContent,/已关联「素材目录」/)
-  assert.match(c.status.textContent,/已保留/)
-  assert.equal(c.run.applied,'能看到我上传的材料吗？'.length)
+  assert.equal(live.text,'正式')
+  assert.equal(live.partial,'')
+  assert.equal(live.semanticEnd,0)
+})
+
+test('a resumed speaker blocks quick submission even when ASR completes after Smart Turn',async()=>{
+  const signal=new AbortController().signal
+  let resolveText
+  const live=new LiveTranscript({signal,maxSegmentSamples:100,changed(){},transcribe:()=>new Promise(resolve=>{resolveText=resolve})})
+  const detector=Object.assign(Object.create(EndpointDetector.prototype),{
+    config:{pauseSeconds:.4,maxSilenceSeconds:1.35,completionThreshold:.7},
+    total:16000,speechEnd:8000,emittedEnd:8100,activeSince:null,
+    ring:{slice:()=>new Float32Array(16000)},smartTurn:{predict:async()=>({probability:.97})}
+  })
+  live.append([{samples:Float32Array.of(1),end:8100}])
+  await detector.observe(live,signal)
+  detector.activeSince=16000
+  await detector.observe(live,signal)
+  resolveText('我觉得')
+  await live.job
+  assert.equal(live.semanticEnd,0)
+  assert.equal(live.text,'我觉得')
+  detector.activeSince=null
+  detector.total=32000;detector.speechEnd=24000;detector.emittedEnd=24100
+  live.append([{samples:Float32Array.of(1),end:24100}])
+  await detector.observe(live,signal)
+  resolveText('可以')
+  await live.job
+  assert.equal(live.semanticEnd,5)
+  assert.equal(live.text,'我觉得可以')
+})
+
+test('answer reader tolerates split Chinese bytes and rejects missing final record',async()=>{
+  const {readAnswer}=await import('../renderer/tide-outline.js')
+  const bytes=new TextEncoder().encode('{"delta":"你好"}\n{"ok":true,"value":{"say":"你好"}}\n')
+  const parts=[]
+  const response=new Response(new ReadableStream({start(c){for(const b of bytes)c.enqueue(Uint8Array.of(b));c.close()}}))
+  assert.deepEqual(await readAnswer(response,x=>parts.push(x)),{say:'你好'})
+  assert.deepEqual(parts,['你好'])
+  await assert.rejects(readAnswer(new Response('{"delta":"半句"}\n'),()=>{}),/incomplete_recording_labels/)
+})
+
+test('slow short audio expires once and does not hold later speech for a second timeout',async()=>{
+  const {liveFinal}=await import('../voice-pipeline/plugin.mjs')
+  const seen=[]
+  const recognize=async(samples,signal)=>{
+    seen.push(samples[0])
+    if(samples[0]===1) await new Promise((resolve,reject)=>{
+      const timer=setTimeout(resolve,500)
+      signal.addEventListener('abort',()=>{clearTimeout(timer);reject(Error('service-unavailable'))},{once:true})
+    })
+    return '后续语音'
+  }
+  const live=new LiveTranscript({signal:new AbortController().signal,maxSegmentSamples:16000,changed(){},
+    transcribe:(samples,signal)=>liveFinal(recognize,samples,signal,20)})
+  for(const n of [1,2])live.append([{samples:Float32Array.of(n),end:n,batchBoundary:true}])
+  live.checkpoint(Infinity)('quick')
+  assert.equal(await live.finish(),'后续语音')
+  assert.deepEqual(seen,[1,2])
+  assert.equal(live.snapshot().error,'recognition_deadline')
+  assert.equal(live.semanticEnd,4)
+})
+
+test('character errors count substitutions, omissions and insertions without punctuation',async()=>{
+  const {characterError}=await import('../renderer/tide-outline.js')
+  assert.deepEqual(characterError('法国性格派','法国姓。格派。'),{errors:1,length:5})
+  assert.deepEqual(characterError('地图','图'),{errors:1,length:2})
+  assert.deepEqual(characterError('地图','新地图'),{errors:1,length:2})
+  assert.equal(characterError('','地图'),null)
 })

@@ -7,6 +7,7 @@ import type { SessionListMetadata } from './types.ts'
 
 const sessionListMetadataSchema: z.ZodType<SessionListMetadata> = z.object({
   blank: z.boolean(),
+  meeting: z.boolean().optional(),
   lastPromptAt: z.number().nullable(),
 })
 
@@ -19,17 +20,20 @@ function applySessionListMetadata(
   const lastPromptAt = event.type === 'user/message' && event.data.source.kind === 'user'
     ? event.time
     : state.lastPromptAt
-  return blank === state.blank && lastPromptAt === state.lastPromptAt
+  const meeting = state.meeting || (event.type === 'user/message' && event.data.source.kind === 'user'
+    && event.data.content[0]?.type === 'text'
+    && /^【(?:开个会|潮汐)】/u.test(event.data.content[0].text))
+  return !!state.meeting === meeting && blank === state.blank && lastPromptAt === state.lastPromptAt
     ? state
-    : { blank, lastPromptAt }
+    : { blank, lastPromptAt, ...(meeting ? { meeting } : {}) }
 }
 
-/** Blankness and latest human-prompt time folded per Session; persisted at state version 1. */
+/** Blankness and latest human-prompt time folded per Session; persisted at state version 2. */
 export const sessionListMetadataDefinition = {
   key: 'sessionListMetadata',
   stateSchema: sessionListMetadataSchema,
   init: () => ({ blank: true, lastPromptAt: null }),
   apply: applySessionListMetadata,
   wire: { viewSchema: sessionListMetadataSchema, view: state => state },
-  stateVersion: 1,
+  stateVersion: 2,
 } satisfies ProjectionDefinition<'sessionListMetadata', SessionListMetadata>

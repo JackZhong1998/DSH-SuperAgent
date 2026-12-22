@@ -29,7 +29,6 @@ export const DESKTOP_IPC = {
   browserRelease: 'dsh-desktop:browser-release',
   browserOpenRequested: 'dsh-desktop:browser-open-requested',
   directoryPick: 'dsh-desktop:directory-pick',
-  tidePreview: 'dsh-desktop:tide-preview',
   tideMaterial: 'dsh-desktop:tide-material',
   tideItemsPick: 'dsh-desktop:tide-items-pick',
   fileDragPrepare: 'dsh-desktop:file-drag-prepare',

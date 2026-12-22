@@ -3,7 +3,7 @@
   --pref-hover: light-dark(#0000000d,#ffffff19); --pref-line: light-dark(#00000022,#ffffff29);
   --pref-accent: light-dark(#272727,#eee); --pref-solid: light-dark(#f5f5f5,#232323);
   --pref-top:max(24px,calc(var(--dsh-frame-top-clearance,0px) + 12px)); --pref-right:28px;
-  --pref-trigger-size:42px; --pref-gap:8px; --pref-bottom:14px;
+  --pref-trigger-size:44px; --pref-gap:8px; --pref-bottom:14px;
   --pref-panel-top:calc(var(--pref-top) + var(--pref-trigger-size) + var(--pref-gap));
   position:fixed; top:var(--pref-top); right:var(--pref-right); z-index:1200;
   font:400 14px/1.55 -apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif; color:var(--pref-ink); -webkit-app-region:no-drag;
@@ -14,9 +14,9 @@ body[data-tide-home-active] #tide-gesture-settings{color-scheme:light}
 #tide-gesture-settings button{font:inherit;color:inherit;cursor:pointer;-webkit-app-region:no-drag}
 #tide-gesture-settings :is(button,input,summary):focus-visible{outline:2px solid var(--pref-accent);outline-offset:2px}
 #tide-gesture-settings button:is(:disabled,[aria-disabled=true]){opacity:.5;cursor:default}
-#tide-gesture-settings .gesture-icon{display:grid;place-items:center;position:relative;width:var(--pref-trigger-size);height:var(--pref-trigger-size);padding:0;border:0;border-radius:50%;background:var(--pref-hover);color:var(--pref-accent);backdrop-filter:blur(10px)}
+#tide-gesture-settings .gesture-icon{display:grid;place-items:center;position:relative;width:var(--pref-trigger-size);height:var(--pref-trigger-size);padding:0;border:0;border-radius:50%;background:#f4f6fa94;color:#505e75;backdrop-filter:blur(20px) saturate(115%);box-shadow:inset 0 1px 1px #fffffff0,0 3px 18px #6173930c}
 #tide-gesture-settings .gesture-icon:hover,#tide-gesture-settings .gesture-icon[aria-expanded=true]{background:var(--pref-line)}
-#tide-gesture-settings .gesture-icon svg{stroke:currentColor}
+#tide-gesture-settings .gesture-icon svg{stroke:currentColor;width:19px;height:19px}
 #tide-gesture-settings .gesture-dot{position:absolute;right:6px;top:6px;width:5px;height:5px;background:currentColor;border-radius:50%}
 #tide-gesture-panel{
   position:fixed;inset:var(--pref-panel-top) var(--pref-right) auto auto;margin:0;padding:0;
@@ -73,3 +73,17 @@ body[data-tide-home-active] #tide-gesture-settings{color-scheme:light}
 @media(max-width:480px){#tide-gesture-settings{--pref-right:14px}#tide-gesture-panel .pref-head{padding-inline:18px}#tide-gesture-panel .pref-scroll{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){#tide-gesture-panel[open],#tide-gesture-panel *{animation:none!important;transition:none!important}}
 @media(prefers-reduced-transparency:reduce){#tide-gesture-panel{background:var(--pref-solid);backdrop-filter:none}}
+#tide-gesture-panel .pref-speech {padding:12px 8px 12px 12px;justify-content:space-between;cursor:pointer;font-size:14px}
+
+#tide-gesture-panel [data-page=memory] :is(p,small){color:var(--pref-muted);font-size:12px;line-height:1.6}
+#tide-gesture-panel [data-page=memory] details{border-bottom:1px solid var(--pref-line);padding:10px 0}
+#tide-gesture-panel [data-page=memory] summary{cursor:pointer;font-weight:500;overflow-wrap:anywhere}
+#tide-gesture-panel [data-page=memory] button{display:block;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:10px 14px;overflow-wrap:anywhere;cursor:pointer;border-radius:10px}
+#tide-gesture-panel [data-page=memory] small{display:block;margin-top:4px}
+#tide-gesture-panel [data-page=memory] button:hover{background:#8881}
+
+#tide-gesture-settings .info-label {display:inline-block;visibility:visible;opacity:1;-webkit-text-fill-color:currentColor;font:600 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.35px;color:#515763}
+#meeting-diagnostics h3 {font-size:12px;font-weight:500;margin:18px 8px 5px;color:var(--pref-muted)}
+#tide-gesture-panel #meeting-diagnostics button {width:100%;background:transparent;border:none;text-align:left;padding:11px 10px;border-radius:10px}
+#tide-gesture-panel #meeting-diagnostics button::after {content:"›";float:right;color:var(--pref-muted)}
+#tide-gesture-panel #meeting-diagnostics button:hover {background:var(--pref-line)}

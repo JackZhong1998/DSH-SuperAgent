@@ -35,11 +35,11 @@ The desktop application icon is a neutral white orb with soft-square gray glasse
 
 On macOS, drag the blank top edge to move the window. Opening Settings suspends window dragging on the landing page.
 
-Tide shows wake and recording status above the report. Use the bottom field to add text, links and paths, or drop, paste or pick files and folders. Enter submits within Tide and Shift+Enter adds a line. References join the active recording or wait in a project draft. Dropping on a task links the item without rerunning the task. Clipboard screenshots stay in `tide-images` under application data. Models see reference metadata including names and URLs, not local file contents. The frosted Workspace switch at the top left reveals its label on hover or keyboard focus; the Tide switch at the top of the left sidebar returns to the landing. The voice and gesture settings button appears only on Tide. Neither switch resets sessions, drafts, or scroll positions. Local personal voice wake is configured through the [wake setup](voice/README.md), with a top-left Back to settings action throughout enrollment; registration and wake checking stay offline. Its page is `renderer/tide-home.html`; landing copy supports Chinese and English, with English used for other locales.
+Tide supports voice wake, gestures, transcription and a compact composer. Enter sends, Shift+Enter inserts a line break. Pick or drop files and folders to reference local paths.
 
 Closing, hiding or minimizing the main window keeps the workspace running in the background without an overlay. A registered wake phrase can start recording without reopening the window. Results remain in Tide. Quit the application to stop local wake detection.
 
-The local Tide voice pipeline consumes wake-owned PCM and streams transcript snapshots through authenticated SSE. DeepSeek ASR uses short batch requests, not a native streaming-ASR endpoint. Pauses trigger transcription while capture continues. Each complete thought triggers incremental edits by a tool-free Harness agent. Longer pauses and topic changes trigger a full review in points, a mind map, a flow or prose. Users can answer questions and accept a spoken walkthrough. Saved wake enrollment starts listening on launch and resumes after processing. After returning to Tide, double-press Space or hold it for 0.6 seconds to record without loading wake models. Text fields and settings keep their usual keyboard behavior. Wake controls and usage instructions are under the top-right Settings gear. The actual local desktop profile opts into `voice-pipeline/plugin.mjs`; it is not a shipped default. See [local setup and verification](voice-pipeline/README.md).
+Speech after a completed pause or manual stop enters the native session. Open a conversation in the workspace and select Tide to continue it. See the [voice canvas](voice-pipeline/README.md).
 
 The hand-control switch is directly available on the Settings index, with supported actions one level deeper. Its local preference survives view changes and application restarts. The camera remains open while enabled in the foreground: inference checks at about 3 Hz without a hand and about 24 Hz with one. A newly detected hand arms for at least 300 ms before actions; losing it immediately stops actions and returns to standby after 600 ms. Opening Settings blocks gesture actions without stopping capture. Backgrounding releases the camera but retains the switch; returning to the foreground automatically resumes. Permission or device errors remain visible until explicit retry. Camera frames remain local, without recording or upload.
 
@@ -425,15 +425,3 @@ The account provider’s `embeddedPageDist` configuration adds a `dist` query pa
 ## Dev Note
 
 Pre-launch CDN and capacity decisions are tracked in the [Desktop update proposal](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.md#cdn-and-capacity-qualification).
-
-## Tide built-in tools
-
-Open Common tools beside History or issue a short Chinese navigation command. Each project stores edits and twenty undo snapshots locally. IndexedDB holds imported media. The timeline previews cuts, burns in clip captions and exports a movie in real time (MP4 when supported, otherwise WebM). Keep the view open during export. Camera and microphone permissions are requested separately. News refresh sends keywords to Hacker News via Algolia. The desktop execution agent handles writing. Image and video generation uses FAL with a session key or host FAL_KEY. The key is not written to project storage. Generation is billable. Reopening the canvas resumes polling submitted jobs.
-
-Run `node tests/tide-studio.preview.mjs /tmp/tide-studio-review.html` from this directory to render sample tasks in a browser. Append `#gallery` to review all ten layouts. The preview has no desktop model session.
-
-The creator workspace keeps generated angles and scripts. Generate a storyboard from the selected draft and send its shots to the canvas. Repeating this action skips unchanged shots and never submits paid requests. Each take retains its teleprompter snapshot. Short Chinese commands select topics and clips, split at the playhead or undo. Storage pressure evicts the oldest undo snapshots first.
-
-Run `node tests/tide-recording.preview.mjs /tmp/tide-recording-check.html` to test recording, reload and editing with synthetic video and audio. The fixture does not use physical devices.
-
-The storyboard groups shots by generation. Select a timed shot to edit camera movement, narration, visuals and duration. Local drafts survive shot changes. Export writes the current sequence to Markdown. Sending a sequence to the canvas only creates cards for that group and does not call a paid model.

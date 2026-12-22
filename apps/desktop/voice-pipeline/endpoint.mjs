@@ -70,25 +70,28 @@ export class EndpointDetector {
     this.splitSamples = Math.floor((segmentSeconds - .4) * RATE / WINDOW) * WINDOW
     // Proactively flush long uninterrupted speech before the native buffer can wrap.
     const bufferSeconds = Math.ceil(Math.max(8, segmentSeconds) + 2)
-    this.vad = new Vad({ sileroVad: { model: config.sileroModel, threshold: 0.5, minSilenceDuration: 0.2,
+    this.vad = new Vad({ sileroVad: { model: config.sileroModel, threshold: 0.5, minSilenceDuration: config.speechPauseSeconds ?? 0.2,
       minSpeechDuration: 0.1, maxSpeechDuration: bufferSeconds, windowSize: WINDOW }, sampleRate: RATE,
       numThreads: 1, provider: 'cpu', debug: false }, bufferSeconds + 1)
     this.ring = new AudioRing(bufferSeconds * RATE)
     this.pending = new Float32Array(); this.total = 0; this.activeSince = null
+    this.vadOrigin = 0
     this.emittedEnd = 0; this.speechEnd = 0; this.checkedEnd = 0; this.semanticInFlight = false
   }
   collect(regions, tailLimit = this.total, batchBoundary = false) {
     while (!this.vad.isEmpty()) {
       const segment = this.vad.front(false)
-      const end = Math.min(tailLimit, segment.start + segment.samples.length)
+      const start = this.vadOrigin + segment.start
+      const end = Math.min(tailLimit, start + segment.samples.length)
       this.vad.pop()
-      if (end <= segment.start) continue
-      const left = Math.max(this.emittedEnd, 0, this.ring.total - this.ring.buffer.length, segment.start - PAD)
+      if (end <= start) continue
+      const left = Math.max(this.emittedEnd, this.vadOrigin, this.ring.total - this.ring.buffer.length, start - PAD)
       const right = Math.min(tailLimit, end + PAD)
       if (right > left) {
         regions.push({ samples: this.ring.slice(left, right), end: right, batchBoundary })
         this.emittedEnd = right
       }
+      this.trace?.(batchBoundary?'连续分片':'人声结束', {sample:end, duration:Math.round((end-start)/16)})
       this.speechEnd = Math.max(this.speechEnd, end)
     }
   }
@@ -96,9 +99,17 @@ export class EndpointDetector {
     this.vad.acceptWaveform(samples); this.total += WINDOW
     this.collect(regions)
     if (!this.vad.isDetected()) { this.activeSince = null; return }
+    if (this.activeSince === null) this.trace?.('人声检出', { sample:this.total })
     this.activeSince ??= this.total
     if (this.total - this.activeSince >= this.splitSamples) {
-      this.vad.flush(); this.collect(regions, this.total, true); this.activeSince = null
+      // Keep Silero's state across ASR batches. Flushing an active native
+      // segment mid-word can leave its next circular-buffer offset negative.
+      // collect() later clips against emittedEnd, so no sample is sent twice.
+      const left=Math.max(this.vadOrigin,this.emittedEnd,this.activeSince-Math.round(.3*RATE))
+      regions.push({samples:this.ring.slice(left,this.total),end:this.total,batchBoundary:true})
+      this.emittedEnd=this.total
+      this.trace?.('连续分片',{sample:this.total,duration:Math.round((this.total-left)/16)})
+      this.activeSince=this.total
     }
   }
   feed(samples) {
@@ -108,6 +119,17 @@ export class EndpointDetector {
     let offset = 0
     for (; offset + WINDOW <= joined.length; offset += WINDOW) this.frame(joined.subarray(offset, offset + WINDOW), regions)
     this.pending = joined.slice(offset)
+    return regions
+  }
+  // A flush terminates the native detector's current sample buffer. Reset
+  // its clock and translate subsequent timestamps back to recording offsets.
+  splitForText() {
+    const regions = this.finish()
+    this.vad.reset()
+    this.vadOrigin = this.total = this.ring.total
+    this.activeSince = null
+    this.checkedEnd = this.speechEnd = 0
+    this.pause = undefined
     return regions
   }
   finish() {
@@ -128,7 +150,7 @@ export class EndpointDetector {
     const seconds = (this.total - end) / RATE
     if (seconds < this.config.pauseSeconds) return
     if (this.pause?.end !== end) {
-      this.pause = { end, publish: transcript.checkpoint(this.emittedEnd) }
+      this.pause = { end, publish: transcript.checkpoint(this.emittedEnd,end) }
     }
     const pause = this.pause
     if (!pause.reviewed && seconds >= this.config.maxSilenceSeconds) {
@@ -137,7 +159,9 @@ export class EndpointDetector {
     }
     if (this.checkedEnd === end || this.semanticInFlight) return
     const boundary = await this.check(signal)
-    if (boundary !== null) pause.publish('quick')
+    // If the speaker resumes while inference or ASR is pending, merge
+    // this pause into the continuing phrase instead of interrupting them.
+    if (boundary !== null) pause.publish('quick', () => this.activeSince===null)
   }
   async check(signal) {
     const end = this.speechEnd
@@ -147,9 +171,15 @@ export class EndpointDetector {
     this.checkedEnd = end; this.semanticInFlight = true
     try {
       const tail = this.ring.slice(Math.max(0, this.total - SEMANTIC_WINDOW), this.total)
-      const { probability } = await this.smartTurn.predict(tail)
+      const started=Date.now()
+      const { probability, inferenceMs } = await this.smartTurn.predict(tail)
+      this.trace?.('语义判断',{sample:end,started,probability,threshold:this.config.completionThreshold,
+        inferenceMs, resumed:this.activeSince!==null || end!==this.speechEnd})
       signal.throwIfAborted()
       return probability >= this.config.completionThreshold ? boundary : null
+    } catch (error) {
+      this.trace?.('语义判断失败',{sample:end})
+      throw error
     } finally { this.semanticInFlight = false }
   }
 }

@@ -17,6 +17,7 @@ export function normalize(vector) {
 }
 /** Compare normalized vectors of the same model dimension. */
 export function similarity(a, b) {
+  if (Array.isArray(b[0])) return b.reduce((best, voice) => Math.max(best, similarity(a, voice)), -Infinity)
   if (a.length !== b.length) throw new Error('embedding_dimension')
   return a.reduce((sum, v, i) => sum + v * b[i], 0)
 }
@@ -79,7 +80,7 @@ export class WakeEngine {
     this.reset()
   }
   reset() {
-    this.ring = new AudioRing(); this.streamOrigin = 0; this.stream = this.kws?.createStream()
+    this.alternate=undefined; this.ring = new AudioRing(); this.streamOrigin = 0; this.stream = this.kws?.createStream()
     this.testRing=undefined;this.testProfile=undefined;this.testDecision=undefined;this.pendingCandidate=undefined
   }
   configure(phrase) {
@@ -226,19 +227,27 @@ export class WakeEngine {
   feed(samples, profile) {
     if (!this.kws || !this.stream) throw new Error('phrase_required')
     this.ring.append(samples)
+    // Offset the second decoder by one microphone frame to catch chunk-boundary misses.
+    // Both decoders share the same recent-phrase and speaker verification.
+    if (!this.alternate) {
+      this.alternate=this.kws.createStream()
+      this.alternate.acceptWaveform({sampleRate:RATE,samples:new Float32Array(1280)})
+    }
+    this.alternate.acceptWaveform({sampleRate:RATE,samples})
     this.stream.acceptWaveform({ sampleRate: RATE, samples })
     if(this.pendingCandidate){
       if(this.ring.total<this.pendingCandidate.nextAttempt)return {kind:'none'}
       return this.verifyCandidate(profile)
     }
-    while (this.kws.isReady(this.stream)) {
-      this.kws.decode(this.stream)
-      const result = this.kws.getResult(this.stream)
+    for (const decoder of [this.stream,this.alternate]) while (this.kws.isReady(decoder)) {
+      this.kws.decode(decoder)
+      const result = this.kws.getResult(decoder)
       if (!result.keyword) continue
       this.pendingCandidate={detectedAt:this.ring.total,nextAttempt:this.ring.total,attempts:0}
       return this.verifyCandidate(profile)
     }
     if (this.ring.total - this.streamOrigin >= RATE * 8) {
+      this.alternate=undefined
       this.streamOrigin = this.ring.total - RATE * 2
       this.stream = this.kws.createStream()
       this.stream.acceptWaveform({ sampleRate: RATE, samples: this.ring.slice(this.streamOrigin, this.ring.total) })
@@ -267,7 +276,7 @@ export class WakeEngine {
       }
       decision={kind:'rejected',reason:error.message,candidateWaitMs:(this.ring.total-pending.detectedAt)/RATE*1000,attempts:pending.attempts}
     }
-    this.pendingCandidate=undefined;this.streamOrigin=this.ring.total;this.stream=this.kws.createStream()
+    this.alternate=undefined;this.pendingCandidate=undefined;this.streamOrigin=this.ring.total;this.stream=this.kws.createStream()
     return decision
   }
 }

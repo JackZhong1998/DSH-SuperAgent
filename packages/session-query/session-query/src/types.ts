@@ -33,6 +33,8 @@ export interface SessionListMetadata {
   readonly blank: boolean
   /** Latest human-authored prompt time in the folded prefix. */
   readonly lastPromptAt: number | null
+  /** Open a recorded meeting in its own canvas even after renaming the session. */
+  readonly meeting?: boolean | undefined
 }
 
 /** Whether an event is current model context, replaced context, or raw-log-only. */

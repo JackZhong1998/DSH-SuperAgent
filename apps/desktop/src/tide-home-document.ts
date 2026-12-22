@@ -2,20 +2,20 @@
 
 const messages = {
   zh: {
-    home: '潮汐首页',
-    switch: '切换到工作台',
-    returnLabel: '切换到潮汐首页',
-    workspace: '工作台',
-    tide: '潮汐',
+    home: '开个会',
+    switch: '切换到对话',
+    returnLabel: '切换到开个会',
+    workspace: '对话',
+    tide: '开个会',
     preview: '这里是动效预览。在 PC 客户端中点击此按钮，即可返回原来的应用页。',
     composer: { PROMPT: '补充文字、粘贴链接，或拖入文件', FILES: '本地路径引用', ATTACH: '添加本地文件或文件夹', SEND: '发送' },
   },
   en: {
-    home: 'Tide home',
-    switch: 'Switch to workspace',
-    returnLabel: 'Switch to tide home',
-    workspace: 'Workspace',
-    tide: 'Tide',
+    home: 'Meeting',
+    switch: 'Switch to chat',
+    returnLabel: 'Start a meeting',
+    workspace: 'Chat',
+    tide: 'Meeting',
     preview: 'This is a visual preview. Open the PC client to switch to your existing workspace.',
     composer: { PROMPT: 'Add text, paste a link or drop files', FILES: 'Local path references', ATTACH: 'Add local files or folders', SEND: 'Send' },
   },
@@ -36,12 +36,13 @@ export function withTideHome(application: string, template: string, locale: stri
   body = body.replaceAll(messages.zh.returnLabel, copy.returnLabel)
     .replaceAll(messages.zh.home, copy.home)
     .replaceAll(messages.zh.switch, copy.switch)
-    .replace('>工作台</span>', `>${copy.workspace}</span>`)
-    .replace('>潮汐</span>', `>${copy.tide}</span>`)
+    .replace('>对话</span>', `>${copy.workspace}</span>`)
+    .replaceAll('>开个会</span>', `>${copy.tide}</span>`)
     .replaceAll(messages.zh.preview, copy.preview)
+  if (copy === messages.en) body = body.replace('会议列表','Meetings').replace('会议记录','Meeting history')
+    .replace('新会议','New meeting').replace('还没有会议记录','No meetings yet')
   for (const [key, value] of Object.entries(copy.composer)) body = body.replaceAll(`__TIDE_${key}__`, value)
   return application.replace('</head>', `${styles}<link rel="stylesheet" href="/gesture/settings.css"><link rel="stylesheet" href="/tide-outline.css"></head>`)
-    .replace(/<body\b([^>]*)>/u, `<body$1 data-tide-home-active data-tide-locale="${locale.startsWith('zh') ? 'zh' : 'en'}">`)
-    .replace(/<div id="root"/u, '<div inert id="root"')
+    .replace(/<body\b([^>]*)>/u, `<body$1 data-tide-locale="${locale.startsWith('zh') ? 'zh' : 'en'}">`)
     .replace('</body>', `${body}<script type="module" src="/tide-outline.js"></script><script type="module" src="/gesture/controller.js"></script></body>`)
 }

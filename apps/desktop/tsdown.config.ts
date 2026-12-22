@@ -87,6 +87,16 @@ export default defineConfig([
           },
         },
       })
+      // The app protocol serves this standalone browser module alongside the shell assets.
+      await build({
+        configFile: false,
+        root: fileURLToPath(new URL('.', import.meta.url)),
+        build: {
+          outDir: 'lib/welcome',
+          emptyOutDir: false,
+          lib: { entry: 'renderer/tide-markdown.js', formats: ['es'], fileName: () => 'tide-markdown.js' },
+        },
+      })
     },
     outDir: 'lib',
     format: ['esm'],

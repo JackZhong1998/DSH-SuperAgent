@@ -3,6 +3,7 @@ import { parentPort, workerData } from 'node:worker_threads'
 import { WakeEngine, normalize, MODEL_ID } from './engine.mjs'
 let engine
 let enrollment = []
+const voices = saved => [saved.embedding, ...(saved.extra ?? [])].map(normalize)
 let profile
 let enabled = false
 let enrolling = false
@@ -17,7 +18,7 @@ parentPort.on('message', message => {
       if (payload.profile) {
         if (payload.profile.model !== MODEL_ID || payload.profile.embedding.length !== engine.speaker.dim) throw new Error('profile_model_mismatch')
         engine.configure(payload.profile.phrase)
-        profile = normalize(payload.profile.embedding)
+        profile = voices(payload.profile)
       }
       result = { ready: true }
     } else if (!engine) throw new Error('not_ready')
@@ -57,7 +58,7 @@ parentPort.on('message', message => {
       const embedding = normalize(enrollment[0].map((_, i) => enrollment.reduce((sum, v) => sum + v[i], 0) / enrollment.length))
       result = { version: 1, model: MODEL_ID, phrase: engine.phrase, embedding, enrolledAt: new Date().toISOString(), samples: 3 }
     } else if (method === 'activateProfile') {
-      profile = normalize(payload.profile.embedding)
+      profile = voices(payload.profile)
       enrolling = false
       enrollment = []
       engine.configure(payload.profile.phrase)
@@ -77,7 +78,7 @@ parentPort.on('message', message => {
       enabled = false
       enrolling = false
       enrollment = []
-      if (payload.profile) { profile = normalize(payload.profile.embedding); engine.configure(payload.profile.phrase) }
+      if (payload.profile) { profile = voices(payload.profile); engine.configure(payload.profile.phrase) }
       else { profile = undefined; engine.reset() }
       result = { enabled }
     } else if (method === 'feed') {

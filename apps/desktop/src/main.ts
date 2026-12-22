@@ -1,6 +1,5 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
-import { createFalHandler } from './tide-fal.ts'
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
@@ -36,7 +35,6 @@ import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-vi
 import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
-import { captureTideView } from './tide-preview.ts'
 import { installLocalWake } from './wake-detection.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
@@ -522,10 +520,6 @@ async function main(): Promise<void> {
     }
     return mainWindow
   }
-  ipcMain.handle(DESKTOP_IPC.tidePreview, (event, markup: unknown) => {
-    assertProductSender(event)
-    return captureTideView(markup)
-  })
   const textures = createDesktopSharedTextures(app.getAppPath(), () => mainWindow)
   app.on('child-process-gone', (_event, details) => {
     // A new GPU process can composite on another adapter.
@@ -840,15 +834,15 @@ async function main(): Promise<void> {
     window.once('closed', () => { resolve() })
   })
 
-  const handleFal = createFalHandler()
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
     // Shell-owned documents live in the application bundle and never pass through the Host.
     if (url.hostname === 'shell') return serveWebDocument(request, join(app.getAppPath(),
       url.pathname === '/design-platform.css' ? 'lib/welcome' : 'renderer'))
     if (url.hostname === 'app') {
-      if (url.pathname === '/tide-fal') return handleFal(request)
-      if (url.pathname.startsWith('/gesture/') || ['/tide-render.js', '/tide-studio.js', '/tide-studio-core.js', '/tide-studio.css', '/tide-materials.js', '/tide-intent.js', '/tide-archive.js', '/tide-evaluation.js', '/tide-desk.js', '/tide-topics.js', '/tide-work.js', '/tide-outline.js', '/tide-outline.css', '/tide-wake.js', '/tide-wake-test.js', '/tide-wake.css', '/tide-audio.js', '/tide-pcm-worklet.js'].includes(url.pathname)) {
+      if (url.pathname === '/dock.png') return serveWebDocument(request, development ? join(app.getAppPath(), 'resources') : process.resourcesPath)
+      if (url.pathname === '/tide-markdown.js') return serveWebDocument(request, join(app.getAppPath(), 'lib/welcome'))
+      if (url.pathname.startsWith('/gesture/') || ['/tide-character.png', '/tide-tts.js', '/tide-speaker.js', '/tide-meeting.js', '/tide-handoff.js', '/tide-recorder.js', '/tide-canvas.js', '/tide-materials.js', '/tide-outline.js', '/tide-outline.css', '/tide-wake.js', '/tide-wake-test.js', '/tide-wake.css', '/tide-audio.js', '/tide-pcm-worklet.js'].includes(url.pathname)) {
         return serveWebDocument(request, join(app.getAppPath(), 'renderer'))
       }
       if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/assets/')
@@ -1245,7 +1239,10 @@ async function main(): Promise<void> {
 
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'white-orb.png')
     : join(process.resourcesPath, 'icon.png')
-  if (process.platform === 'darwin') app.dock?.setIcon(nativeImage.createFromPath(applicationIconPath))
+  if (process.platform === 'darwin') {
+    const dockIcon = join(development ? join(app.getAppPath(), 'resources') : process.resourcesPath, 'dock.png')
+    app.dock?.setIcon(nativeImage.createFromPath(dockIcon))
+  }
   app.setAboutPanelOptions({
     applicationName: 'DeepSeek Harness',
     applicationVersion: app.getVersion(),

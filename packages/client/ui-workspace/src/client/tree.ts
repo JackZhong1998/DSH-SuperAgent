@@ -16,6 +16,11 @@ import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-sea
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 
+// Only the desktop voice surface exposes child conversations as navigable rows.
+function showChildSessions(): boolean {
+  return typeof document !== 'undefined' && document.getElementById('tide-return') !== null
+}
+
 /** Group key for Sessions outside every Workspace. */
 export const UNGROUPED_KEY = ''
 
@@ -46,7 +51,7 @@ type SessionStatuses = SessionStatusSnapshot
 export function currentRowSessionId(list: SessionListState): SessionId | undefined {
   let session = Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)
   const seen = new Set<SessionId>()
-  while ((session?.origin === 'subagent' || session?.origin === 'side') && session.parentId !== undefined && !seen.has(session.id)) {
+  while (((session?.origin === 'subagent' && !showChildSessions()) || session?.origin === 'side') && session.parentId !== undefined && !seen.has(session.id)) {
     seen.add(session.id)
     const parent: SessionSummary | undefined = list.byId[session.parentId]
     if (parent === undefined) break
@@ -252,7 +257,7 @@ function sessionVisible(
   archived: ReadonlySet<SessionId>,
   archivedFilter: ArchivedFilter,
 ): boolean {
-  if (session.origin === 'subagent' || session.origin === 'side') return false
+  if ((session.origin === 'subagent' && !showChildSessions()) || session.origin === 'side') return false
   if (session.blank && session.id !== current) return false
   switch (archivedFilter) {
     case 'default':
@@ -418,7 +423,9 @@ function sessionNode(
   const root = selectSessionDirectory(list, s.id)
   return {
     id: s.id,
-    title: sessionTitle(s),
+    title: s.origin === 'subagent'
+      ? '↳ ' + (sessionTitle(s) || (s.parentId && list.projectionsBySession[s.parentId]?.values.subagentCatalog?.find(child => child.id === s.id)?.label) || s.displayTitle)
+      : sessionTitle(s),
     blank: s.blank,
     running: status?.running ?? s.running,
     runningSubagentCount: runningChildCount(list, s.id, statuses),

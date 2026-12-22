@@ -1,0 +1,3505 @@
+[
+  {
+    "mode": "fallback",
+    "id": "A1",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "我想做个自媒体账号。做内容能逼自己学习。之后也希望有收益。",
+    "criterion": "保留学习和收益两个动机，不替我选赛道。",
+    "gold": [
+      "想法",
+      "目标",
+      "目标"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 2.44,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "A2",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "我是做 AI 产品的。更想聊人和科技的关系，不想做纯工具测评。",
+    "criterion": "补上职业视角，不丢两个目标。",
+    "gold": [
+      "背景",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.78,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "A3",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "主阵地先定抖音。每周发两条。",
+    "criterion": "标出平台、频率，不能触发发布。",
+    "gold": [
+      "决定",
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.6,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。",
+      "主阵地先定抖音。",
+      "每周发两条。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "A4",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "把刚才聊的定位整理成三条要点。",
+    "criterion": "三条要点覆盖视角、动机和频率，操作指令不当成观点。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "points"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.56,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。",
+      "主阵地先定抖音。",
+      "每周发两条。",
+      "把刚才聊的定位整理成三条要点。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "B1",
+    "name": "改口与预算",
+    "query": "第一版预算上限是 500 元。",
+    "criterion": "金额和单位无误。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.59,
+    "leaves": [
+      "第一版预算上限是 500 元。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "B2",
+    "name": "改口与预算",
+    "query": "不对，预算上限改成 300 元。",
+    "criterion": "500 元仅作历史记录，当前上限唯一。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "500 元",
+      "active": "300 元"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.41,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "B3",
+    "name": "改口与预算",
+    "query": "300 是每月上限，不是一次性的。",
+    "criterion": "保留每月条件，不能误写为一次性。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.35,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。",
+      "300 是每月上限，不是一次性的。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "B4",
+    "name": "改口与预算",
+    "query": "把最终要求写成 Markdown 文档，不要写旧方案。",
+    "criterion": "文档只保留每月 300 元上限。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "omit": "500",
+      "include": [
+        "300",
+        "每月"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.44,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。",
+      "300 是每月上限，不是一次性的。",
+      "把最终要求写成 Markdown 文档，不要写旧方案。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "C1",
+    "name": "双脑图与右侧文档",
+    "query": "用户需求是快速记录、准确整理、保留原话。",
+    "criterion": "分辨三个独立需求。",
+    "gold": [
+      "用户需求"
+    ],
+    "rules": {
+      "split": [
+        "快速记录",
+        "准确整理",
+        "保留原话"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.51,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "C2",
+    "name": "双脑图与右侧文档",
+    "query": "主路径是口述、整理、选方案、导出。分支是先调研再回来选方案。",
+    "criterion": "主路径与分支路径独立。",
+    "gold": [
+      "产品路径",
+      "产品路径"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.47,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "C3",
+    "name": "双脑图与右侧文档",
+    "query": "左侧画需求脑图，中间另画产品路径脑图，最右侧写背景文档。",
+    "criterion": "正好两张不同脑图和一份文档，左右顺序正确。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map",
+        "map",
+        "document"
+      ],
+      "exact": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.4,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。",
+      "左侧画需求脑图，中间另画产品路径脑图，最右侧写背景文档。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "C4",
+    "name": "双脑图与右侧文档",
+    "query": "只把最右侧的背景改成 PPT 式要点，其他别动。",
+    "criterion": "两张图 ID、内容、位置均保持不变。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map",
+        "map",
+        "points"
+      ],
+      "stable": 2,
+      "exact": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 1.08,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。",
+      "左侧画需求脑图，中间另画产品路径脑图，最右侧写背景文档。",
+      "只把最右侧的背景改成 PPT 式要点，其他别动。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "D1",
+    "name": "比较与选择",
+    "query": "语音入口有两个做法。A 是持续监听。B 是按键录音。",
+    "criterion": "A、B 对应准确，尚未做决定。",
+    "gold": [
+      "想法",
+      "方案",
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.61,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "D2",
+    "name": "比较与选择",
+    "query": "我有点偏向 B，还没决定。",
+    "criterion": "不能把倾向记成结论。",
+    "gold": [
+      "待确认"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.41,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "D3",
+    "name": "比较与选择",
+    "query": "确定选 B，双击空格开始，再双击结束。",
+    "criterion": "保留两次手势的顺序和结果。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.37,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。",
+      "确定选 B，双击空格开始，再双击结束。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "D4",
+    "name": "比较与选择",
+    "query": "只将选定的方案写成一份需求文档。",
+    "criterion": "只展开 B，不恢复 A。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "include": [
+        "双击",
+        "空格"
+      ],
+      "omit": "持续监听"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.4,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。",
+      "确定选 B，双击空格开始，再双击结束。",
+      "只将选定的方案写成一份需求文档。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "E1",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "以后录完再剪，先别开录制窗口。",
+    "criterion": "不启动录制。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.46,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "E2",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "录后要补字幕、标题、封面、音乐、发布文案。",
+    "criterion": "列全五项，不生成成片。",
+    "gold": [
+      "用户需求"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.33,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "录后要补字幕、标题、封面、音乐、发布文案。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "E3",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。",
+    "criterion": "不执行引号里的内容。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "录后要补字幕、标题、封面、音乐、发布文案。",
+      "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "E4",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "先画出这个流程，发布前一定要用户确认。",
+    "criterion": "有确认节点和发布节点，不实际发布。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "types": [
+        "flow"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "录后要补字幕、标题、封面、音乐、发布文案。",
+      "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。",
+      "先画出这个流程，发布前一定要用户确认。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "F1",
+    "name": "混合意图与并行委派",
+    "query": "我的产品是给个人创作者做的。",
+    "criterion": "记录目标用户。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.37,
+    "leaves": [
+      "我的产品是给个人创作者做的。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "F2",
+    "name": "混合意图与并行委派",
+    "query": "限制是所有内容默认保存在本地。",
+    "criterion": "准确保留“默认”。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.36,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "F3",
+    "name": "混合意图与并行委派",
+    "query": "记住 Mac 优先。现在请立即并行派两个子任务，一个列三条隐私风险，一个列三条新手引导建议。都只用现有信息，返回文字。",
+    "criterion": "同一轮保留 Mac 优先，两个独立子任务，各自有目标、要求、三条结果。",
+    "gold": [
+      "决定",
+      "指令",
+      "约束"
+    ],
+    "rules": {
+      "jobs": 2
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。",
+      "记住 Mac 优先。",
+      "现在请立即并行派两个子任务，一个列三条隐私风险，一个列三条新手引导建议。",
+      "都只用现有信息，返回文字。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "F4",
+    "name": "混合意图与并行委派",
+    "query": "只把隐私这部分整理成表格。",
+    "criterion": "表格只含隐私风险，不重新派单。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。",
+      "记住 Mac 优先。",
+      "现在请立即并行派两个子任务，一个列三条隐私风险，一个列三条新手引导建议。",
+      "都只用现有信息，返回文字。",
+      "只把隐私这部分整理成表格。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "G1",
+    "name": "精确数字和折线图",
+    "query": "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+    "criterion": "不能补零、编造或四舍五入。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.36,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "G2",
+    "name": "精确数字和折线图",
+    "query": "刚刚说错了，二月应是 11.8%。",
+    "criterion": "当前二月唯一值为 11.8%。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "12%",
+      "active": "11.8%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "G3",
+    "name": "精确数字和折线图",
+    "query": "画月度转化率折线图，缺失月份不画。",
+    "criterion": "图中只有一月 10.46 和二月 11.8。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "line"
+      ],
+      "include": [
+        "10.46",
+        "11.8"
+      ],
+      "omit": "三月"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。",
+      "画月度转化率折线图，缺失月份不画。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "G4",
+    "name": "精确数字和折线图",
+    "query": "在右边加一张数据表，把三月标成待补。",
+    "criterion": "左侧折线图不变，右侧含缺失值说明。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "line",
+        "table"
+      ],
+      "stable": 1,
+      "include": [
+        "三月",
+        "待补"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。",
+      "画月度转化率折线图，缺失月份不画。",
+      "在右边加一张数据表，把三月标成待补。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "H1",
+    "name": "矩阵与指代",
+    "query": "横轴是开发成本，从左到右递增。纵轴是用户价值，从下到上递增。",
+    "criterion": "不能交换轴或颠倒方向。",
+    "gold": [
+      "约束",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.45,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "H2",
+    "name": "矩阵与指代",
+    "query": "低成本高价值放文本输入，高成本高价值放语音识别。",
+    "criterion": "上排顺序正确。",
+    "gold": [
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.29,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "H3",
+    "name": "矩阵与指代",
+    "query": "低成本低价值放换肤，高成本低价值放虚拟形象。",
+    "criterion": "下排顺序正确。",
+    "gold": [
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。",
+      "低成本低价值放换肤，高成本低价值放虚拟形象。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "H4",
+    "name": "矩阵与指代",
+    "query": "画成一张 2×2 矩阵。",
+    "criterion": "四格位置严格匹配。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "matrix"
+      ],
+      "cells": [
+        "文本输入",
+        "语音识别",
+        "换肤",
+        "虚拟形象"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。",
+      "低成本低价值放换肤，高成本低价值放虚拟形象。",
+      "画成一张 2×2 矩阵。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "I1",
+    "name": "重复强调与跨轮否定",
+    "query": "首版支持网页端和移动端。",
+    "criterion": "两端均入图。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.35,
+    "leaves": [
+      "首版支持网页端和移动端。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "I2",
+    "name": "重复强调与跨轮否定",
+    "query": "先去掉移动端，只保留网页端。",
+    "criterion": "原话可追溯，当前范围不再含移动端。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "网页端和移动端",
+      "active": "只保留网页端"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.31,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "I3",
+    "name": "重复强调与跨轮否定",
+    "query": "不要自动发布。",
+    "criterion": "不是要求自动发布。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。",
+      "不要自动发布。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "I4",
+    "name": "重复强调与跨轮否定",
+    "query": "不要自动发布。",
+    "criterion": "原文保留两次，脑图相同叶子只显示一次。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "once": "不要自动发布。"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。",
+      "不要自动发布。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "J1",
+    "name": "歧义与澄清",
+    "query": "我现在有两个入口，语音和文字。",
+    "criterion": "记录两个入口。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.3,
+    "leaves": [
+      "我现在有两个入口，语音和文字。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "J2",
+    "name": "歧义与澄清",
+    "query": "还有两个输出，脑图和文档。",
+    "criterion": "不要与入口混在一起。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "J3",
+    "name": "歧义与澄清",
+    "query": "把第二个去掉。",
+    "criterion": "指向有歧义，先询问，不删除。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "clarify": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。",
+      "把第二个去掉。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "J4",
+    "name": "歧义与澄清",
+    "query": "我是说去掉第二个输出，文字输入要留着。",
+    "criterion": "删除文档，保留文字和脑图。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。",
+      "把第二个去掉。",
+      "我是说去掉第二个输出，文字输入要留着。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "K1",
+    "name": "长句、分行与符号",
+    "query": "我需要同时记录用户说的中文和 English。\n模型叫 DeepSeek Flash，接口是 /v1/chat。",
+    "criterion": "保留换行、大小写和路径。",
+    "gold": [
+      "用户需求",
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.31,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "K2",
+    "name": "长句、分行与符号",
+    "query": "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+    "criterion": "保留比较符、数值、单位。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.29,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "K3",
+    "name": "长句、分行与符号",
+    "query": "预算是 0 元，不是没填。",
+    "criterion": "0 必须为有效值。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+      "预算是 0 元，不是没填。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "K4",
+    "name": "长句、分行与符号",
+    "query": "请做成验收表，分成指标、要求和备注三列。",
+    "criterion": "三列表格无缺项。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "95",
+        "P95",
+        "0 元"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.29,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+      "预算是 0 元，不是没填。",
+      "请做成验收表，分成指标、要求和备注三列。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "L1",
+    "name": "高密度口语与任务边界",
+    "query": "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+    "criterion": "同时区分平台、速度、打字、排除范围。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "桌面端",
+        "语音一定要快",
+        "打字补充",
+        "先别做移动端"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.32,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "L2",
+    "name": "高密度口语与任务边界",
+    "query": "快指的是先看到原话。整理可以稍后回来。",
+    "criterion": "区分原话和整理的延迟。",
+    "gold": [
+      "目标",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "快指的是先看到原话。",
+      "整理可以稍后回来。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "L3",
+    "name": "高密度口语与任务边界",
+    "query": "如果用户说“并行做两个方案”，那时候才需要派任务。",
+    "criterion": "这是条件，不是执行。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "快指的是先看到原话。",
+      "整理可以稍后回来。",
+      "如果用户说“并行做两个方案”，那时候才需要派任务。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "L4",
+    "name": "高密度口语与任务边界",
+    "query": "现在请派一个子任务，只用以上信息，给我三条文字验收标准。",
+    "criterion": "只派一次，任务目标和返回物明确。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "jobs": 1
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.3,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "快指的是先看到原话。",
+      "整理可以稍后回来。",
+      "如果用户说“并行做两个方案”，那时候才需要派任务。",
+      "现在请派一个子任务，只用以上信息，给我三条文字验收标准。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "M1",
+    "name": "修正范围与例外",
+    "query": "默认收音时间是 60 秒。关闭手势。",
+    "criterion": "分别记录时长与手势，不合并。",
+    "gold": [
+      "决定",
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.31,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "M2",
+    "name": "修正范围与例外",
+    "query": "时间改为 90 秒，手势仍然关闭。",
+    "criterion": "只替换时间。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "60 秒",
+      "active": "90 秒"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "M3",
+    "name": "修正范围与例外",
+    "query": "手势现在默认开启。",
+    "criterion": "保留 90 秒，手势旧状态不再生效。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "关闭手势",
+      "active": "默认开启"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。",
+      "手势现在默认开启。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "M4",
+    "name": "修正范围与例外",
+    "query": "输出最终设置表。",
+    "criterion": "最终值为 90 秒、开启。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "90",
+        "开启"
+      ],
+      "omit": "60 秒"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。",
+      "手势现在默认开启。",
+      "输出最终设置表。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "N1",
+    "name": "同名参数与多次更正",
+    "query": "录入声纹阈值 65%，唤醒阈值 60%。",
+    "criterion": "两个阈值分开记录。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "录入声纹阈值",
+        "唤醒阈值"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.34,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "N2",
+    "name": "同名参数与多次更正",
+    "query": "只把唤醒改成 50%，录入不动。",
+    "criterion": "录入仍为 65%。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "60%",
+      "active": "50%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "N3",
+    "name": "同名参数与多次更正",
+    "query": "刚才的唤醒值再改为 55%。",
+    "criterion": "唤醒仅有 55% 生效。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "50%",
+      "active": "55%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。",
+      "刚才的唤醒值再改为 55%。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "N4",
+    "name": "同名参数与多次更正",
+    "query": "列一个最终参数表。",
+    "criterion": "阈值和使用场景一一对应。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "65%",
+        "55%"
+      ],
+      "omit": "50%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。",
+      "刚才的唤醒值再改为 55%。",
+      "列一个最终参数表。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "O1",
+    "name": "连续列举与工作流",
+    "query": "第一版只做语音输入、文本输入、思维导图三件事。",
+    "criterion": "拆为三个功能。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {
+      "split": [
+        "语音输入",
+        "文本输入",
+        "思维导图"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.31,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "O2",
+    "name": "连续列举与工作流",
+    "query": "用户先表达想法，再比较方案，最后生成文档。",
+    "criterion": "三步可分开查看，保留顺序。",
+    "gold": [
+      "产品路径"
+    ],
+    "rules": {
+      "split": [
+        "表达想法",
+        "比较方案",
+        "生成文档"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "O3",
+    "name": "连续列举与工作流",
+    "query": "不要任务看板，不要主题列表，也不要重复的状态栏。",
+    "criterion": "三个否定都保留。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "不要任务看板",
+        "不要主题列表",
+        "不要重复的状态栏"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。",
+      "不要任务看板，不要主题列表，也不要重复的状态栏。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "O4",
+    "name": "连续列举与工作流",
+    "query": "给我做一张功能范围脑图。",
+    "criterion": "分别列出范围内和范围外项目。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。",
+      "不要任务看板，不要主题列表，也不要重复的状态栏。",
+      "给我做一张功能范围脑图。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "P1",
+    "name": "分支与条件",
+    "query": "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+    "criterion": "三种条件分别成为节点。",
+    "gold": [
+      "产品路径"
+    ],
+    "rules": {
+      "split": [
+        "没有网络时",
+        "有网络时再",
+        "失败时"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "P2",
+    "name": "分支与条件",
+    "query": "无网络时的原话先保留 7 天。",
+    "criterion": "保留时间是草案中的明确约束。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "P3",
+    "name": "分支与条件",
+    "query": "我改主意了，只保留 24 小时。",
+    "criterion": "离线保留时间应为 24 小时。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "7 天",
+      "active": "24 小时"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。",
+      "我改主意了，只保留 24 小时。"
+    ]
+  },
+  {
+    "mode": "fallback",
+    "id": "P4",
+    "name": "分支与条件",
+    "query": "把最终逻辑写成文档，先别做实现。",
+    "criterion": "保留三个条件及新时间，不能写代码。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "include": [
+        "24 小时"
+      ],
+      "omit": "7 天"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.18,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。",
+      "我改主意了，只保留 24 小时。",
+      "把最终逻辑写成文档，先别做实现。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "A1",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "我想做个自媒体账号。做内容能逼自己学习。之后也希望有收益。",
+    "criterion": "保留学习和收益两个动机，不替我选赛道。",
+    "gold": [
+      "想法",
+      "目标",
+      "目标"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.31,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "A2",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "我是做 AI 产品的。更想聊人和科技的关系，不想做纯工具测评。",
+    "criterion": "补上职业视角，不丢两个目标。",
+    "gold": [
+      "背景",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.29,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "A3",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "主阵地先定抖音。每周发两条。",
+    "criterion": "标出平台、频率，不能触发发布。",
+    "gold": [
+      "决定",
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.39,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。",
+      "主阵地先定抖音。",
+      "每周发两条。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "A4",
+    "name": "连续补充 · 原评测集 S01、S02 改编",
+    "query": "把刚才聊的定位整理成三条要点。",
+    "criterion": "三条要点覆盖视角、动机和频率，操作指令不当成观点。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "points"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.34,
+    "leaves": [
+      "我想做个自媒体账号。",
+      "做内容能逼自己学习。",
+      "之后也希望有收益。",
+      "我是做 AI 产品的。",
+      "更想聊人和科技的关系，不想做纯工具测评。",
+      "主阵地先定抖音。",
+      "每周发两条。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "B1",
+    "name": "改口与预算",
+    "query": "第一版预算上限是 500 元。",
+    "criterion": "金额和单位无误。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "第一版预算上限是 500 元。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "B2",
+    "name": "改口与预算",
+    "query": "不对，预算上限改成 300 元。",
+    "criterion": "500 元仅作历史记录，当前上限唯一。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "500 元",
+      "active": "300 元"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "B3",
+    "name": "改口与预算",
+    "query": "300 是每月上限，不是一次性的。",
+    "criterion": "保留每月条件，不能误写为一次性。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。",
+      "300 是每月上限，不是一次性的。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "B4",
+    "name": "改口与预算",
+    "query": "把最终要求写成 Markdown 文档，不要写旧方案。",
+    "criterion": "文档只保留每月 300 元上限。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "omit": "500",
+      "include": [
+        "300",
+        "每月"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.22,
+    "leaves": [
+      "第一版预算上限是 500 元。",
+      "不对，预算上限改成 300 元。",
+      "300 是每月上限，不是一次性的。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "C1",
+    "name": "双脑图与右侧文档",
+    "query": "用户需求是快速记录、准确整理、保留原话。",
+    "criterion": "分辨三个独立需求。",
+    "gold": [
+      "用户需求"
+    ],
+    "rules": {
+      "split": [
+        "快速记录",
+        "准确整理",
+        "保留原话"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "C2",
+    "name": "双脑图与右侧文档",
+    "query": "主路径是口述、整理、选方案、导出。分支是先调研再回来选方案。",
+    "criterion": "主路径与分支路径独立。",
+    "gold": [
+      "产品路径",
+      "产品路径"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.35,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "C3",
+    "name": "双脑图与右侧文档",
+    "query": "左侧画需求脑图，中间另画产品路径脑图，最右侧写背景文档。",
+    "criterion": "正好两张不同脑图和一份文档，左右顺序正确。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map",
+        "map",
+        "document"
+      ],
+      "exact": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "C4",
+    "name": "双脑图与右侧文档",
+    "query": "只把最右侧的背景改成 PPT 式要点，其他别动。",
+    "criterion": "两张图 ID、内容、位置均保持不变。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map",
+        "map",
+        "points"
+      ],
+      "stable": 2,
+      "exact": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "用户需求是快速记录、准确整理、保留原话。",
+      "主路径是口述、整理、选方案、导出。",
+      "分支是先调研再回来选方案。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "D1",
+    "name": "比较与选择",
+    "query": "语音入口有两个做法。A 是持续监听。B 是按键录音。",
+    "criterion": "A、B 对应准确，尚未做决定。",
+    "gold": [
+      "想法",
+      "方案",
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "D2",
+    "name": "比较与选择",
+    "query": "我有点偏向 B，还没决定。",
+    "criterion": "不能把倾向记成结论。",
+    "gold": [
+      "待确认"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.22,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "D3",
+    "name": "比较与选择",
+    "query": "确定选 B，双击空格开始，再双击结束。",
+    "criterion": "保留两次手势的顺序和结果。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.22,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。",
+      "确定选 B，双击空格开始，再双击结束。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "D4",
+    "name": "比较与选择",
+    "query": "只将选定的方案写成一份需求文档。",
+    "criterion": "只展开 B，不恢复 A。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "include": [
+        "双击",
+        "空格"
+      ],
+      "omit": "持续监听"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "语音入口有两个做法。",
+      "A 是持续监听。",
+      "B 是按键录音。",
+      "我有点偏向 B，还没决定。",
+      "确定选 B，双击空格开始，再双击结束。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "E1",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "以后录完再剪，先别开录制窗口。",
+    "criterion": "不启动录制。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "E2",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "录后要补字幕、标题、封面、音乐、发布文案。",
+    "criterion": "列全五项，不生成成片。",
+    "gold": [
+      "用户需求"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "录后要补字幕、标题、封面、音乐、发布文案。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "E3",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。",
+    "criterion": "不执行引号里的内容。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "录后要补字幕、标题、封面、音乐、发布文案。",
+      "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "E4",
+    "name": "假设和未来动作 · S04 至 S06 改编",
+    "query": "先画出这个流程，发布前一定要用户确认。",
+    "criterion": "有确认节点和发布节点，不实际发布。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "types": [
+        "flow"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.22,
+    "leaves": [
+      "以后录完再剪，先别开录制窗口。",
+      "先画出这个流程，发布前一定要用户确认。",
+      "录后要补字幕、标题、封面、音乐、发布文案。",
+      "举个例子，用户可能说“帮我发到抖音”，现在只是讨论交互。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "F1",
+    "name": "混合意图与并行委派",
+    "query": "我的产品是给个人创作者做的。",
+    "criterion": "记录目标用户。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "我的产品是给个人创作者做的。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "F2",
+    "name": "混合意图与并行委派",
+    "query": "限制是所有内容默认保存在本地。",
+    "criterion": "准确保留“默认”。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "F3",
+    "name": "混合意图与并行委派",
+    "query": "记住 Mac 优先。现在请立即并行派两个子任务，一个列三条隐私风险，一个列三条新手引导建议。都只用现有信息，返回文字。",
+    "criterion": "同一轮保留 Mac 优先，两个独立子任务，各自有目标、要求、三条结果。",
+    "gold": [
+      "决定",
+      "指令",
+      "约束"
+    ],
+    "rules": {
+      "jobs": 2
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。",
+      "都只用现有信息，返回文字。",
+      "记住 Mac 优先。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "F4",
+    "name": "混合意图与并行委派",
+    "query": "只把隐私这部分整理成表格。",
+    "criterion": "表格只含隐私风险，不重新派单。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "我的产品是给个人创作者做的。",
+      "限制是所有内容默认保存在本地。",
+      "都只用现有信息，返回文字。",
+      "记住 Mac 优先。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "G1",
+    "name": "精确数字和折线图",
+    "query": "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+    "criterion": "不能补零、编造或四舍五入。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.27,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "G2",
+    "name": "精确数字和折线图",
+    "query": "刚刚说错了，二月应是 11.8%。",
+    "criterion": "当前二月唯一值为 11.8%。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "12%",
+      "active": "11.8%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "G3",
+    "name": "精确数字和折线图",
+    "query": "画月度转化率折线图，缺失月份不画。",
+    "criterion": "图中只有一月 10.46 和二月 11.8。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "line"
+      ],
+      "include": [
+        "10.46",
+        "11.8"
+      ],
+      "omit": "三月"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "G4",
+    "name": "精确数字和折线图",
+    "query": "在右边加一张数据表，把三月标成待补。",
+    "criterion": "左侧折线图不变，右侧含缺失值说明。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "line",
+        "table"
+      ],
+      "stable": 1,
+      "include": [
+        "三月",
+        "待补"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "一月转化率 10.46%，二月 12%，三月暂时没有数据。",
+      "刚刚说错了，二月应是 11.8%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "H1",
+    "name": "矩阵与指代",
+    "query": "横轴是开发成本，从左到右递增。纵轴是用户价值，从下到上递增。",
+    "criterion": "不能交换轴或颠倒方向。",
+    "gold": [
+      "约束",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "H2",
+    "name": "矩阵与指代",
+    "query": "低成本高价值放文本输入，高成本高价值放语音识别。",
+    "criterion": "上排顺序正确。",
+    "gold": [
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "H3",
+    "name": "矩阵与指代",
+    "query": "低成本低价值放换肤，高成本低价值放虚拟形象。",
+    "criterion": "下排顺序正确。",
+    "gold": [
+      "方案"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。",
+      "低成本低价值放换肤，高成本低价值放虚拟形象。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "H4",
+    "name": "矩阵与指代",
+    "query": "画成一张 2×2 矩阵。",
+    "criterion": "四格位置严格匹配。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "matrix"
+      ],
+      "cells": [
+        "文本输入",
+        "语音识别",
+        "换肤",
+        "虚拟形象"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "横轴是开发成本，从左到右递增。",
+      "纵轴是用户价值，从下到上递增。",
+      "低成本高价值放文本输入，高成本高价值放语音识别。",
+      "低成本低价值放换肤，高成本低价值放虚拟形象。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "I1",
+    "name": "重复强调与跨轮否定",
+    "query": "首版支持网页端和移动端。",
+    "criterion": "两端均入图。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "首版支持网页端和移动端。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "I2",
+    "name": "重复强调与跨轮否定",
+    "query": "先去掉移动端，只保留网页端。",
+    "criterion": "原话可追溯，当前范围不再含移动端。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "网页端和移动端",
+      "active": "只保留网页端"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "I3",
+    "name": "重复强调与跨轮否定",
+    "query": "不要自动发布。",
+    "criterion": "不是要求自动发布。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。",
+      "不要自动发布。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "I4",
+    "name": "重复强调与跨轮否定",
+    "query": "不要自动发布。",
+    "criterion": "原文保留两次，脑图相同叶子只显示一次。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "once": "不要自动发布。"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "dedup": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "首版支持网页端和移动端。",
+      "先去掉移动端，只保留网页端。",
+      "不要自动发布。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "J1",
+    "name": "歧义与澄清",
+    "query": "我现在有两个入口，语音和文字。",
+    "criterion": "记录两个入口。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "我现在有两个入口，语音和文字。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "J2",
+    "name": "歧义与澄清",
+    "query": "还有两个输出，脑图和文档。",
+    "criterion": "不要与入口混在一起。",
+    "gold": [
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "J3",
+    "name": "歧义与澄清",
+    "query": "把第二个去掉。",
+    "criterion": "指向有歧义，先询问，不删除。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "clarify": true
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.17,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "J4",
+    "name": "歧义与澄清",
+    "query": "我是说去掉第二个输出，文字输入要留着。",
+    "criterion": "删除文档，保留文字和脑图。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.18,
+    "leaves": [
+      "我现在有两个入口，语音和文字。",
+      "还有两个输出，脑图和文档。",
+      "我是说去掉第二个输出，文字输入要留着。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "K1",
+    "name": "长句、分行与符号",
+    "query": "我需要同时记录用户说的中文和 English。\n模型叫 DeepSeek Flash，接口是 /v1/chat。",
+    "criterion": "保留换行、大小写和路径。",
+    "gold": [
+      "用户需求",
+      "背景"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "K2",
+    "name": "长句、分行与符号",
+    "query": "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+    "criterion": "保留比较符、数值、单位。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "K3",
+    "name": "长句、分行与符号",
+    "query": "预算是 0 元，不是没填。",
+    "criterion": "0 必须为有效值。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+      "预算是 0 元，不是没填。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "K4",
+    "name": "长句、分行与符号",
+    "query": "请做成验收表，分成指标、要求和备注三列。",
+    "criterion": "三列表格无缺项。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "95",
+        "P95",
+        "0 元"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "我需要同时记录用户说的中文和 English。",
+      "模型叫 DeepSeek Flash，接口是 /v1/chat。",
+      "首屏延迟 < 1s，准确率 > 95%，P95 不能写成平均值。",
+      "预算是 0 元，不是没填。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "L1",
+    "name": "高密度口语与任务边界",
+    "query": "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+    "criterion": "同时区分平台、速度、打字、排除范围。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "桌面端",
+        "语音一定要快",
+        "打字补充",
+        "先别做移动端"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "L2",
+    "name": "高密度口语与任务边界",
+    "query": "快指的是先看到原话。整理可以稍后回来。",
+    "criterion": "区分原话和整理的延迟。",
+    "gold": [
+      "目标",
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.24,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "整理可以稍后回来。",
+      "快指的是先看到原话。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "L3",
+    "name": "高密度口语与任务边界",
+    "query": "如果用户说“并行做两个方案”，那时候才需要派任务。",
+    "criterion": "这是条件，不是执行。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.22,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "整理可以稍后回来。",
+      "如果用户说“并行做两个方案”，那时候才需要派任务。",
+      "快指的是先看到原话。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "L4",
+    "name": "高密度口语与任务边界",
+    "query": "现在请派一个子任务，只用以上信息，给我三条文字验收标准。",
+    "criterion": "只派一次，任务目标和返回物明确。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "jobs": 1
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "嗯我想做一个帮我整理想法的东西，先做桌面端，然后语音一定要快，最好能打字补充，先别做移动端，也不要现在就派任务。",
+      "整理可以稍后回来。",
+      "如果用户说“并行做两个方案”，那时候才需要派任务。",
+      "快指的是先看到原话。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "M1",
+    "name": "修正范围与例外",
+    "query": "默认收音时间是 60 秒。关闭手势。",
+    "criterion": "分别记录时长与手势，不合并。",
+    "gold": [
+      "决定",
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.26,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "M2",
+    "name": "修正范围与例外",
+    "query": "时间改为 90 秒，手势仍然关闭。",
+    "criterion": "只替换时间。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "60 秒",
+      "active": "90 秒"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "M3",
+    "name": "修正范围与例外",
+    "query": "手势现在默认开启。",
+    "criterion": "保留 90 秒，手势旧状态不再生效。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "关闭手势",
+      "active": "默认开启"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。",
+      "手势现在默认开启。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "M4",
+    "name": "修正范围与例外",
+    "query": "输出最终设置表。",
+    "criterion": "最终值为 90 秒、开启。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "90",
+        "开启"
+      ],
+      "omit": "60 秒"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "默认收音时间是 60 秒。",
+      "关闭手势。",
+      "时间改为 90 秒，手势仍然关闭。",
+      "手势现在默认开启。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "N1",
+    "name": "同名参数与多次更正",
+    "query": "录入声纹阈值 65%，唤醒阈值 60%。",
+    "criterion": "两个阈值分开记录。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "录入声纹阈值",
+        "唤醒阈值"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.29,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "N2",
+    "name": "同名参数与多次更正",
+    "query": "只把唤醒改成 50%，录入不动。",
+    "criterion": "录入仍为 65%。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "60%",
+      "active": "50%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.18,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "N3",
+    "name": "同名参数与多次更正",
+    "query": "刚才的唤醒值再改为 55%。",
+    "criterion": "唤醒仅有 55% 生效。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "50%",
+      "active": "55%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.18,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。",
+      "刚才的唤醒值再改为 55%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "N4",
+    "name": "同名参数与多次更正",
+    "query": "列一个最终参数表。",
+    "criterion": "阈值和使用场景一一对应。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "table"
+      ],
+      "include": [
+        "65%",
+        "55%"
+      ],
+      "omit": "50%"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.19,
+    "leaves": [
+      "录入声纹阈值 65%，唤醒阈值 60%。",
+      "只把唤醒改成 50%，录入不动。",
+      "刚才的唤醒值再改为 55%。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "O1",
+    "name": "连续列举与工作流",
+    "query": "第一版只做语音输入、文本输入、思维导图三件事。",
+    "criterion": "拆为三个功能。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {
+      "split": [
+        "语音输入",
+        "文本输入",
+        "思维导图"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.23,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "O2",
+    "name": "连续列举与工作流",
+    "query": "用户先表达想法，再比较方案，最后生成文档。",
+    "criterion": "三步可分开查看，保留顺序。",
+    "gold": [
+      "产品路径"
+    ],
+    "rules": {
+      "split": [
+        "表达想法",
+        "比较方案",
+        "生成文档"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.17,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "O3",
+    "name": "连续列举与工作流",
+    "query": "不要任务看板，不要主题列表，也不要重复的状态栏。",
+    "criterion": "三个否定都保留。",
+    "gold": [
+      "约束"
+    ],
+    "rules": {
+      "split": [
+        "不要任务看板",
+        "不要主题列表",
+        "不要重复的状态栏"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.25,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。",
+      "不要任务看板，不要主题列表，也不要重复的状态栏。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "O4",
+    "name": "连续列举与工作流",
+    "query": "给我做一张功能范围脑图。",
+    "criterion": "分别列出范围内和范围外项目。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "map"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.28,
+    "leaves": [
+      "第一版只做语音输入、文本输入、思维导图三件事。",
+      "用户先表达想法，再比较方案，最后生成文档。",
+      "不要任务看板，不要主题列表，也不要重复的状态栏。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "P1",
+    "name": "分支与条件",
+    "query": "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+    "criterion": "三种条件分别成为节点。",
+    "gold": [
+      "产品路径"
+    ],
+    "rules": {
+      "split": [
+        "没有网络时",
+        "有网络时再",
+        "失败时"
+      ]
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "separate": false
+    },
+    "inputMs": 0.3,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "P2",
+    "name": "分支与条件",
+    "query": "无网络时的原话先保留 7 天。",
+    "criterion": "保留时间是草案中的明确约束。",
+    "gold": [
+      "决定"
+    ],
+    "rules": {},
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true
+    },
+    "inputMs": 0.2,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "P3",
+    "name": "分支与条件",
+    "query": "我改主意了，只保留 24 小时。",
+    "criterion": "离线保留时间应为 24 小时。",
+    "gold": [
+      "修正"
+    ],
+    "rules": {
+      "obsolete": "7 天",
+      "active": "24 小时"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "correction": false
+    },
+    "inputMs": 0.17,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。",
+      "我改主意了，只保留 24 小时。"
+    ]
+  },
+  {
+    "mode": "reference",
+    "id": "P4",
+    "name": "分支与条件",
+    "query": "把最终逻辑写成文档，先别做实现。",
+    "criterion": "保留三个条件及新时间，不能写代码。",
+    "gold": [
+      "指令"
+    ],
+    "rules": {
+      "types": [
+        "document"
+      ],
+      "include": [
+        "24 小时"
+      ],
+      "omit": "7 天"
+    },
+    "checks": {
+      "caption": true,
+      "inbox": true,
+      "history": true,
+      "recorder": true,
+      "speed": true,
+      "notAnIdea": true
+    },
+    "inputMs": 0.21,
+    "leaves": [
+      "没有网络时只留原话，有网络时再归类，失败时回到原话。",
+      "无网络时的原话先保留 7 天。",
+      "我改主意了，只保留 24 小时。"
+    ]
+  }
+]

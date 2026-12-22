@@ -35,7 +35,7 @@ export class GestureController {
     const d = this.document
     this.container = this.sheet.host; this.panel = this.sheet.panel; this.button = this.sheet.trigger
     this.voiceButton = this.panel.querySelector('[data-go="voice"]')
-    this.toggle = this.panel.querySelector('[role="switch"]'); this.status = this.panel.querySelector('.gesture-status'); this.dot = this.button.querySelector('span')
+    this.toggle = this.panel.querySelector('[role="switch"]'); this.status = this.panel.querySelector('.gesture-status'); this.dot = this.button.querySelector('.gesture-dot')
     this.toggle.onchange = () => { if (this.toggle.checked) void this.start(); else this.disable() }
     this.video = d.createElement('video'); this.video.muted = true; this.video.autoplay = true; this.video.playsInline = true; this.video.className = 'gesture-capture'; this.video.setAttribute('aria-hidden', 'true')
     d.body.append(this.video); this.render(this.enabled ? 'paused' : 'off', this.enabled ? this.copy.paused : this.copy.off)

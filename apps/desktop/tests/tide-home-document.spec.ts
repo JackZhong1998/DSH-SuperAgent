@@ -9,21 +9,21 @@ async function template(): Promise<string> {
 }
 
 describe('desktop tide landing', () => {
-  it('opens above an inert application without replacing the application entry', async () => {
+  it('starts in chat without replacing the application entry', async () => {
     const html = withTideHome(entry, await template(), 'zh')
-    expect(html).toContain('<body data-tide-home-active data-tide-locale="zh">')
-    expect(html).toContain('<div inert id="root"></div>')
+    expect(html).toContain('<body data-tide-locale="zh">')
+    expect(html).toContain('<div id="root"></div>')
     expect(html).toContain('assets/app.js')
-    expect(html).toContain('切换到工作台')
+    expect(html).toContain('切换到对话')
     expect(html).toContain('background: var(--tide-paper)')
     expect(html).not.toContain('--tide-zenith')
   })
 
   it.each(['en', 'fr'])('uses English landing copy for %s', async (locale) => {
     const html = withTideHome(entry, await template(), locale)
-    expect(html).toContain('Switch to workspace')
-    expect(html).toContain('aria-label="Tide home"')
-    expect(html).not.toContain('切换到工作台')
+    expect(html).toContain('Switch to chat')
+    expect(html).toContain('aria-label="Meeting"')
+    expect(html).not.toContain('切换到对话')
   })
 
   it('rejects a packaged template with missing composition sections', () => {

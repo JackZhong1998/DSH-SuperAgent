@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type {
   SessionListState, SessionProjectionMap, SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -412,6 +412,19 @@ describe('deriveGroups', () => {
     expect(rows[0]).toMatchObject({ completed: unread, failed: unread })
     const search = searchResults(sessions, [], 'failed', noArchive, 'default', statuses, { items: [], hasMore: false }, 10)
     expect(search.items[0]).toMatchObject({ completed: unread, failed: unread })
+  })
+
+  it('shows running child sessions in the desktop voice workspace and selects the child itself', () => {
+    vi.stubGlobal('document', { getElementById: (id: string) => id === 'tide-return' ? {} : null })
+    try {
+      const parent = summary('parent', 1)
+      const child = { ...summary('child', 2), parentId: parent.id, origin: 'subagent' as const, running: true }
+      const sessions = withMain(list(parent, child), child.id)
+      expect(currentRowSessionId(sessions)).toBe(child.id)
+      const ids = visibleSessionIds(sessions, noArchive, 'default')
+      expect(ids).toContain(child.id)
+      expect(deriveFlat(sessions, ids, noRows, noAttention).find(row => row.id === child.id)).toMatchObject({ running: true })
+    } finally { vi.unstubAllGlobals() }
   })
 
   it('hides subagent-origin sessions and reads direct running counts from catalogs', () => {

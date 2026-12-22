@@ -110,10 +110,13 @@ test('dual match starts PCM capture, end releases mic without playback or downlo
     for(let i=0;i<125;i++)c.onSamples(new Float32Array(16000))
     assert.equal(c.mode,'recording');assert.equal(completed,undefined)
     assert.equal(c.standby.hidden,true)
-    assert.match(c.presence.textContent,/^录音中 02:05$/u)
+    assert.equal(c.presence.textContent,'')
+    assert.ok(c.stopButton.querySelector('img[src="/tide-character.png"]'))
+    assert.equal(c.stopButton.getAttribute('aria-label'),'停止录音')
     c.onSamples(new Float32Array(1600).fill(.3));assert.equal(c.stopButton.hidden,false)
     dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape'}))
-    assert.match(c.presence.textContent,/整理中/u)
+    assert.equal(c.presence.textContent,'')
+    assert.equal(c.stopButton.hidden,true)
     assert.equal(c.mode,'idle');assert.equal(c.recordPanel.hidden,true)
     assert.equal(completed.source,'verified-wake');assert.equal(completed.audioSeconds,125+(760+1600)/16000)
     assert.equal(c.recordPanel.querySelector('audio,button'),null)
@@ -306,7 +309,7 @@ test('Space double press starts one recording without requiring a wake profile',
     c.finishRecording();assert.equal(c.processing,true)
   }finally{await c.shutdown();dom.window.close()}
 })
-test('double Space stops either wake or keyboard recording once and blocks restart during summary',async()=>{
+test('double Space stops either wake or keyboard recording once and restarts during transcription',async()=>{
   for(const source of ['verified-wake','keyboard']){
     const {dom,controller:c}=fixture()
     try{
@@ -318,7 +321,7 @@ test('double Space stops either wake or keyboard recording once and blocks resta
       c.spaceDown(key(260));assert.equal(c.mode,'idle');assert.equal(c.processing,true)
       assert.equal(stops,1);assert.equal(reason,'keyboard-double-space')
       c.spaceUp(key(300));c.spaceDown(key(350));c.spaceUp(key(390));c.spaceDown(key(450))
-      assert.equal(stops,1);assert.equal(c.mode,'idle')
+      await new Promise(r=>setImmediate(r));assert.equal(stops,1);assert.equal(c.mode,'recording')
     }finally{await c.shutdown();dom.window.close()}
   }
 })
@@ -452,4 +455,159 @@ test('Space belongs to speech on focused controls, including shadow buttons, but
     home.hidden=true
     assert.deepEqual(press(button),[true,true])
   }finally{await c.shutdown();dom.window.close()}
+})
+
+test('20 double-space cycles including a delayed wake rearm',async()=>{
+  const {dom,controller:c,bridge}=fixture(true)
+  const d=dom.window.document
+  const tick=()=>new Promise(r=>setImmediate(r))
+  const twice=()=>{for(let i=0;i<2;i++)for(const type of ['keydown','keyup'])
+    d.body.dispatchEvent(new dom.window.KeyboardEvent(type,{key:' ',code:'Space',bubbles:true,cancelable:true}))}
+  try {
+    await c.ready
+    let starts=0,stops=0
+    d.addEventListener('tide:recording-start',()=>starts++)
+    d.addEventListener('tide:recording-stop',()=>stops++)
+    const original=bridge.control
+    for(let i=0;i<20;i++){
+      const gate=Promise.withResolvers()
+      bridge.control=async(method,p)=>{
+        if(method==='enable')await gate.promise
+        return original(method,p)
+      }
+      if(i%2===1)d.dispatchEvent(new dom.window.Event('tide:processing-complete'))
+      twice()
+      gate.resolve()
+      await tick()
+      assert.equal(c.mode,'recording','start '+i)
+      twice()
+      assert.equal(c.mode,'idle','stop '+i)
+    }
+    assert.equal(starts,20)
+    assert.equal(stops,20)
+  }finally{await c.shutdown();dom.window.close()}
+})
+
+/** Exercise the real microphone lifecycle with controllable media tracks and PCM delivery. */
+async function mediaFixture(t,registered=false) {
+  const f=fixture(registered)
+  const c=f.controller
+  await c.ready
+  if(registered)await c.pause()
+  delete c.microphone
+  const tracks=[]
+  const media=globalThis.navigator
+  const devices=Object.getOwnPropertyDescriptor(media,'mediaDevices')
+  const globals=['AudioContext','AudioWorkletNode'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)])
+  const restore=(obj,key,descriptor)=>descriptor?Object.defineProperty(obj,key,descriptor):delete obj[key]
+  t.after(async()=>{
+    await c.shutdown()
+    f.dom.window.close()
+    restore(media,'mediaDevices',devices)
+    for(const [key,descriptor] of globals) restore(globalThis,key,descriptor)
+  })
+  Object.defineProperty(media,'mediaDevices',{configurable:true,value:{async getUserMedia(){
+    const track={readyState:'live',stop(){this.readyState='ended'}}
+    tracks.push(track)
+    return {getTracks:()=>[track],getAudioTracks:()=>[track]}
+  }}})
+  class Node { connect(){} disconnect(){} }
+  globalThis.AudioWorkletNode=class extends Node {port={}}
+  globalThis.AudioContext=class {
+    sampleRate=16000
+    audioWorklet={addModule:async()=>{}}
+    createGain(){return Object.assign(new Node(),{gain:{}})}
+    createMediaStreamSource(){return new Node()}
+    async resume(){this.state='running'}
+    async close(){this.state='closed'}
+  }
+  const events=[]
+  for(const type of ['start','audio','stop']) c.document.addEventListener('tide:recording-'+type,e=>events.push([type,e.detail]))
+  return {...f,c,tracks,events}
+}
+
+test('R03 unplug closes the current capture once and late device callbacks cannot stop its successor',async t=>{
+  const {c,tracks,events}=await mediaFixture(t)
+  await c.startRecordingFromKeyboard()
+  const ended=tracks[0].onended,pcm=c.node.port.onmessage
+  ended()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(events.map(e=>e[0]),['start','stop'])
+  assert.equal(c.presence.dataset.state,'error')
+  assert.equal(c.stopButton.hidden,true)
+  await c.startRecordingFromKeyboard()
+  ended()
+  pcm({data:new Float32Array(256)})
+  assert.equal(c.presence.dataset.state,'recording')
+  assert.deepEqual(events.map(e=>e[0]),['start','stop','start'])
+  assert.equal(tracks[1].readyState,'live')
+})
+
+test('R03 permission denial and cancellation before permission do not start capture',async t=>{
+  const {c,events}=await mediaFixture(t)
+  const media=navigator.mediaDevices
+  const open=media.getUserMedia
+  media.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
+  await c.startRecordingFromKeyboard()
+  assert.equal(c.presence.dataset.state,'error')
+  assert.match(c.failure,/权限/)
+  const pending=Promise.withResolvers()
+  media.getUserMedia=()=>pending.promise
+  const start=c.startRecordingFromKeyboard()
+  assert.equal(c.presence.dataset.state,'starting')
+  await c.pause()
+  const stream=await open()
+  pending.resolve(stream)
+  await start
+  assert.equal(stream.getTracks()[0].readyState,'ended')
+  assert.equal(c.presence.dataset.state,'off')
+  assert.deepEqual(events,[])
+})
+
+test('R03 stale completion and task updates cannot reactivate a paused microphone',async t=>{
+  const {c,events}=await mediaFixture(t,true)
+  await c.listen()
+  assert.equal(c.presence.dataset.state,'wake')
+  await c.startRecordingFromKeyboard()
+  c.finishRecording('manual')
+  assert.equal(c.presence.dataset.state,'off')
+  const done=new c.document.defaultView.CustomEvent('tide:processing-complete',{detail:{captureId:events[0][1].captureId}})
+  await c.pause()
+  c.document.dispatchEvent(done)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(c.presence.dataset.state,'paused')
+  assert.equal(c.stream,undefined)
+})
+
+test('R03 pausing wake in settings survives a manual meeting, backgrounding and late completion',async t=>{
+  const {c,events}=await mediaFixture(t,true)
+  await c.listen()
+  await c.openSettings()
+  assert.equal(c.buttons.primary.hidden,false)
+  assert.equal(c.buttons.primary.textContent,c.text.disable)
+  await c.primaryAction()
+  await c.closeSettings()
+  await c.startRecordingFromKeyboard()
+  c.finishRecording('manual')
+  c.document.dispatchEvent(new c.document.defaultView.CustomEvent('tide:processing-complete',{detail:{captureId:events[0][1].captureId}}))
+  await c.enterBackground()
+  assert.equal(c.micState,'paused')
+  assert.equal(c.stream,undefined)
+  await c.openSettings()
+  await c.primaryAction()
+  assert.equal(c.micState,'wake')
+})
+
+test('R03 a muted input or a failed audio processor ends capture and stale ASR events stay isolated',async t=>{
+  const {c,tracks,events}=await mediaFixture(t)
+  await c.startRecordingFromKeyboard()
+  const captureId=events[0][1].captureId
+  tracks[0].onmute()
+  assert.equal(c.micState,'error')
+  await c.startRecordingFromKeyboard()
+  c.document.dispatchEvent(new c.document.defaultView.CustomEvent('tide:finish-recording',{detail:{captureId,reason:'processing-error'}}))
+  assert.equal(c.micState,'recording')
+  c.node.onprocessorerror()
+  assert.equal(c.micState,'error')
+  assert.deepEqual(events.map(e=>e[0]),['start','stop','start','stop'])
 })
