@@ -10,8 +10,8 @@ import { randomUUID, createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile, rename, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { SmartTurn, EndpointDetector } from './endpoint.mjs'
-import { LiveTranscript } from './transcript.mjs'
+import { SmartTurn, EndpointDetector, localTurnRuntime } from './endpoint.mjs'
+import { LiveTranscript, liveOptions } from './transcript.mjs'
 const require = createRequire(new URL('../../../node_modules/.pnpm/node_modules/voice-pipeline.js', import.meta.url))
 export const name = 'tide-voice-pipeline'
 export const inject = ['llm','agentDefaultModel','agents','tools','webServer','sessions','sessionController','sessionQuery','subagents']
@@ -161,6 +161,7 @@ export async function apply(ctx, config) {
     const local=fileURLToPath(new URL('../resources/voice-models/semantic-turn/'+file,import.meta.url))
     if (!existsSync(config[key]) && existsSync(local)) config={...config,[key]:local}
   }
+  if (process.env.DSH_DESKTOP_DEV_APP === '1') config={...config,...localTurnRuntime(config.python)}
   const smart = new SmartTurn(config)
   ctx.effect(() => () => smart.dispose())
   const recordings = new Map()
@@ -195,7 +196,8 @@ export async function apply(ctx, config) {
         const receivedAt=Date.now()
         const payload = await readJson(request, 750000)
         if (operation==='sample') {
-          const file=new URL('../resources/voice-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20/test_wavs/zh_3.wav',import.meta.url)
+          const sample=payload.background===true?'zh_1.wav':'zh_3.wav'
+          const file=new URL('../resources/voice-models/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20/test_wavs/'+sample,import.meta.url)
           const wav=await readFile(file)
           response.writeHead(200,{'content-type':'audio/wav','cache-control':'no-store'})
           response.end(wav)
@@ -272,9 +274,11 @@ export async function apply(ctx, config) {
           const live = payload.live === true
           // A preview can be revised. A final cut mid-word cannot. Prefer the
           // detected pause over a fixed 1.6 s cut, with a bound for monologues.
-          const interval = live ? Math.min(config.maxSegmentSeconds, config.liveFinalSeconds ?? 8.6) : config.maxSegmentSeconds
+          const options = liveOptions(config)
+          const detectorConfig = live ? options.detector : { ...config, speechPauseSeconds:.2, maxSilenceSeconds:config.maxSilenceSeconds??config.maxSegmentSeconds }
+          const interval = detectorConfig.maxSegmentSeconds
           if (!Number.isFinite(interval) || interval < 1) throw new Error('invalid_interval')
-          const recording = { id, peer, abort, live, detector: new EndpointDetector({ ...config, speechPauseSeconds:live?(config.liveSpeechPauseSeconds??0.54):0.2, pauseSeconds:live?Math.min(.4,config.pauseSeconds):config.pauseSeconds, maxSilenceSeconds: Math.min(live?1.35:Infinity,config.maxSilenceSeconds ?? config.maxSegmentSeconds), maxSegmentSeconds: interval }, smart), busy: false }
+          const recording = { id, peer, abort, live, detector: new EndpointDetector(detectorConfig, smart), busy: false }
           // Keep a bounded numeric tail so SSE coalescing cannot drop adjacent measurements.
           const events=[]
           let serial=0
@@ -296,7 +300,7 @@ export async function apply(ctx, config) {
               trace(name,{started,duration:Math.round(samples.length/16),status:ok?'':signal.aborted?'取消':'失败'})
             }
           }
-          recording.transcript = new LiveTranscript({ transcribe:live?measured:transcribe, signal: abort.signal, previewDelayMs:520, previewIntervalMs:1000,
+          recording.transcript = new LiveTranscript({ transcribe:live?measured:transcribe, signal: abort.signal, ...options.transcript,
             maxSegmentSamples: Math.round(interval * 16000), changed: value => {
               notify(recording, 'transcript', value)
             } })
@@ -358,8 +362,8 @@ export async function apply(ctx, config) {
           if (operation === 'finish') {
             recording.transcript.append(recording.detector.finish())
             const text = await recording.transcript.finish()
-            const { error, typedThrough } = recording.transcript.snapshot()
-            return { text, typedThrough, ...(recording.live?{events:recording.transcript.events}:{}), ...(error ? {error} : {}) }
+            const { error, typedThrough, audio } = recording.transcript.snapshot()
+            return { text, typedThrough, ...(recording.live?{events:recording.transcript.events,audio}:{}), ...(error ? {error} : {}) }
           }
           throw new Error('unknown_operation')
         } finally { recording.busy = false; if (operation === 'finish') remove(payload.id) }

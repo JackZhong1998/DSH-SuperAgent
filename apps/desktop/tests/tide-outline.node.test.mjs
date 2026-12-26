@@ -283,3 +283,109 @@ test('character errors count substitutions, omissions and insertions without pun
   assert.deepEqual(characterError('地图','新地图'),{errors:1,length:2})
   assert.equal(characterError('','地图'),null)
 })
+
+test('R07 a late semantic answer cannot split a correction that has already ended',async()=>{
+  const signal=new AbortController().signal
+  let complete
+  const detector=Object.assign(Object.create(EndpointDetector.prototype),{
+    config:{pauseSeconds:.4,maxSilenceSeconds:1.35,completionThreshold:.7},
+    total:16000,speechEnd:8000,emittedEnd:8100,activeSince:null,
+    ring:{slice:()=>new Float32Array(16000)},smartTurn:{predict:()=>new Promise(r=>{complete=r})}
+  })
+  const live=new LiveTranscript({signal,maxSegmentSamples:100,changed(){},transcribe:async()=> '先删掉'})
+  live.append([{samples:Float32Array.of(1),end:8100}])
+  const pending=detector.observe(live,signal)
+  await live.job
+  detector.activeSince=16000
+  await detector.observe(live,signal)
+  detector.activeSince=null
+  detector.total=32000;detector.speechEnd=24000;detector.emittedEnd=24100
+  complete({probability:.99})
+  await pending
+  assert.equal(live.semanticEnd,0)
+  live.transcribe=async()=> '不，保留'
+  live.append([{samples:Float32Array.of(2),end:24100}])
+  const next=detector.observe(live,signal)
+  complete({probability:.95})
+  await next
+  await live.job
+  assert.equal(live.semanticEnd,'先删掉不，保留'.length)
+})
+
+test('R07 counts VAD once and overlapping previews and retried finals separately',async()=>{
+  const signal=new AbortController().signal
+  const detector={total:16000,activeSince:6400,emittedEnd:0,vadOrigin:0,splitSamples:32000,
+    ring:{slice:(a,b)=>new Float32Array(b-a)},feed:()=>[]}
+  let attempts=0
+  const live=new LiveTranscript({signal,maxSegmentSamples:32000,changed(){},transcribe:async(_,s)=>{
+    if(s!==signal) return '预览'
+    if(!attempts++) throw Error('service-error')
+    return '定稿'
+  }})
+  live.feedLive(detector,new Float32Array(16000))
+  await tick()
+  const first=live.snapshot().audio
+  live.append([{samples:new Float32Array(12000),end:16000}])
+  await live.finish()
+  assert.deepEqual(first,{input:16000,retained:0,preview:14400,final:0,previews:1,finals:0})
+  assert.deepEqual(live.snapshot().audio,{...first,retained:12000,final:24000,finals:2})
+})
+
+test('R07 long final deadline gets one recovery attempt and one settled passage',async()=>{
+  const signal=new AbortController().signal
+  const calls=[]
+  const live=new LiveTranscript({signal,maxSegmentSamples:128000,changed(){},transcribe:async samples=>{
+    calls.push(samples)
+    if(calls.length===1) throw Error('recognition_deadline')
+    return '只保留照片和地图'
+  }})
+  live.append([{samples:new Float32Array(96000),end:96000}])
+  live.checkpoint(96000,94080)('quick')
+  assert.equal(await live.finish(),'只保留照片和地图')
+  assert.equal(live.semanticEnd,live.text.length)
+  assert.equal(live.error,undefined)
+  assert.equal(calls.length,2)
+  assert.equal(calls[0],calls[1])
+})
+
+test('R07 cumulative audio metrics survive event loss and reject untrusted or stale fields',async()=>{
+  const {VoiceTrace}=await import('../renderer/tide-outline.js')
+  const trace=new VoiceTrace()
+  const audio={input:16000,retained:8000,preview:24000,previews:2,final:8000,finals:1}
+  trace.receive([{name:'ASR 定稿',serial:21,at:123}],{...audio,pcm:'private'})
+  trace.receive([],{...audio,preview:-1})
+  trace.receive([],{...audio,input:12000})
+  assert.deepEqual(trace.audio,audio)
+  assert.doesNotMatch(JSON.stringify(trace),/private/)
+})
+
+test('R07 a perfect character score cannot hide an unexpected stop inside one utterance',async()=>{
+  const {replaySplit,characterError}=await import('../renderer/tide-outline.js')
+  const ref='法国性格派演员。'
+  const split='法国性。格派演员。'
+  assert.equal(characterError(ref,split).errors,0)
+  assert.equal(replaySplit(ref,split,1),true)
+  assert.equal(replaySplit(ref,ref,2),true)
+  assert.equal(replaySplit(ref,ref,1),false)
+})
+
+test('R07 a low completion score defers only that pause, with a bounded fallback',async()=>{
+  const {liveOptions}=await import('../voice-pipeline/transcript.mjs')
+  const {detector:config}=liveOptions({pauseSeconds:.6,maxSilenceSeconds:5,maxSegmentSeconds:15,completionThreshold:.7})
+  for(const probability of [.29,.52,.91]) {
+    const signal=new AbortController().signal
+    const d=Object.assign(Object.create(EndpointDetector.prototype),{config,total:16000,speechEnd:8000,emittedEnd:8100,
+      activeSince:null,ring:{slice:()=>new Float32Array(16000)},smartTurn:{predict:async()=>({probability})}})
+    const live=new LiveTranscript({signal,maxSegmentSamples:100,changed(){},transcribe:async()=> '前半句'})
+    live.append([{samples:Float32Array.of(1),end:8100}])
+    await d.observe(live,signal)
+    await live.job
+    assert.equal(live.semanticEnd,probability>=.7?3:0)
+    d.total=8000+16000*3
+    await d.observe(live,signal)
+    assert.equal(live.deepEnd,probability<.7?0:3)
+    d.total+=16000
+    await d.observe(live,signal)
+    assert.equal(live.deepEnd,3)
+  }
+})

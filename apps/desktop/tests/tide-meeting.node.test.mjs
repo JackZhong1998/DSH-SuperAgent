@@ -603,7 +603,8 @@ test('audio replay enters the actual meeting controller and requires a pre-stop 
     audio:()=>{
       frames++
       if(frames!==2) return {}
-      return {text,revision:1,semanticEnd:text.length,events:[{serial:1,name:'语义提交',sample:1280,offset:text.length}]}
+      return {text,revision:1,semanticEnd:text.length,events:[{serial:1,name:'人声检出',sample:320},{serial:2,name:'人声结束',sample:1280},
+        {serial:3,name:'语义提交',sample:1280,offset:text.length}]}
     },
     understand:()=>parseMeeting(JSON.stringify({clean:text,title:'电影',paths:[['电影','法国演员','出席见面会']]})),
     finish:()=>({text,typedThrough:0})
@@ -621,6 +622,9 @@ test('audio replay enters the actual meeting controller and requires a pre-stop 
   await replaySpeech(c,message=>{result=message},false,text)
   assert.notEqual(initial,c.chat)
   assert.match(result,/通过 · 字错率 0.0%.*停录前更新成功/)
+  for(const name of ['首个有效字','末字稳定','画布首次符合']) {
+    assert.ok(c.traces[0].rows.some(r=>r.name===name && r.elapsed>=0),name)
+  }
   assert.match(c.board.textContent,/法国演员/)
   assert.equal(frames,Math.ceil((1600+32000)/1280))
   assert.deepEqual(log.filter(([op])=>['send','finish','delegate'].includes(op)).map(([op])=>op),['send','finish'])

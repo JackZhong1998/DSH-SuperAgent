@@ -432,7 +432,7 @@ export class TideOutlineController {
   transcript(value,run) {
     if (this.run!==run || this.chat!==run.chat || run.abort.signal.aborted || typeof value.text!=='string' || value.revision<run.revision) return
     if (!run.finishing) this.speaker?.audio.voice(!!value.speaking)
-    run.trace?.receive(value.events)
+    run.trace?.receive(value.events,value.audio)
     run.transcribing=value.transcribing
     run.asrError=value.error
     const changed=run.raw!==value.text || (run.partial||'')!==(value.partial||'')
@@ -501,7 +501,7 @@ export class TideOutlineController {
       if (run.abort.signal.aborted) return
       const result=await this.request('finish',{id:run.id},run.abort.signal)
       if (run.abort.signal.aborted) return
-      run.trace?.receive(result.events)
+      run.trace?.receive(result.events,result.audio)
       run.asrError=result.error||run.asrError
       const finalChanged=run.raw!==result.text && !!result.text && result.typedThrough===run.through
       run.raw=result.text
@@ -645,7 +645,12 @@ export class VoiceTrace {
     this.shift=((sent-clock.in)+(received-clock.out))/2
     this.uncertainty=transit/2
   }
-  receive(events=[]) {
+  receive(events=[],audio) {
+    // Snapshots may overlap or skip events when the renderer falls behind.
+    const keys=['input','retained','preview','final','previews','finals']
+    if(audio && keys.every(k=>Number.isSafeInteger(audio[k]) && audio[k]>=(this.audio?.[k]??0))) {
+      this.audio=Object.fromEntries(keys.map(k=>[k,audio[k]]))
+    }
     for (const e of events) {
       if (e.serial<=this.serial) continue
       if (e.serial>this.serial+1) this.add('部分事件缺失')
@@ -729,19 +734,18 @@ function inspectVoice(c) {
   const probe=el(head,'button','实测 ASR 和画布')
   const sample=el(head,'select')
   sample.setAttribute('aria-label','测试音源')
-  el(sample,'option','真人录音')
-  el(sample,'option','合成语音')
+  for(const name of replayNames) el(sample,'option',name)
   const reference=el(dialog,'input')
   reference.setAttribute('aria-label','校对参考文本')
   reference.value=humanReference
-  sample.onchange=()=>{reference.value=sample.selectedIndex?syntheticReference:humanReference}
+  sample.onchange=()=>{reference.value=replayReference(sample.selectedIndex)}
   const probeStatus=el(dialog,'p','可校对上方参考文本。原速回放会新建测试会议，调用当前 ASR 和 AI。')
   probeStatus.setAttribute('role','status')
   probe.onclick=async()=>{
     if (c.run || c.testingAudio) {probeStatus.textContent='请等待当前录音或测试结束。';return}
     sample.disabled=reference.disabled=probe.disabled=c.testingAudio=true
     try {
-      await replaySpeech(c,text=>{probeStatus.textContent=text},sample.selectedIndex===1,reference.value)
+      await replaySpeech(c,text=>{probeStatus.textContent=text},sample.selectedIndex,reference.value)
     } catch(error) {probeStatus.textContent='测试未完成 · '+error.message}
     finally {sample.disabled=reference.disabled=probe.disabled=c.testingAudio=false;picker.replaceChildren();reload()}
   }
@@ -774,15 +778,26 @@ function inspectVoice(c) {
     const values=name=>rows.filter(r=>r.name===name && r.elapsed>=0).map(r=>r.elapsed)
     const asr=rows.filter(r=>r.name.startsWith('ASR') && !r.missing)
     const reviewed=rows.filter(r=>r.label)
+    const a=t.audio
+    const seconds=n=>(n/16000).toFixed(2)+' s'
+    const predictions=rows.filter(r=>r.name==='发起预测').length
+    const reused=rows.filter(r=>r.name==='复用预测').length
     for (const [title,value] of [
       ['记录',t.turns+' 轮'],
       ['开始处理',distribution(values('开始处理'))],
       ['理解完成',distribution(values('理解完成'))],
+      ...(t.kind==='文字'?[]:[
+        ['采集 / VAD 保留',a?seconds(a.input)+' / '+seconds(a.retained):'—'],
+        ['预览音频',a?seconds(a.preview)+' · '+a.previews+' 次':'—'],
+        ['定稿音频',a?seconds(a.final)+' · '+a.finals+' 次':'—'],
+        ['预测复用 / 发起',predictions && !t.truncated?reused+' / '+predictions:'—'],
+        ...(t.probe?['首个有效字','末字稳定','画布首次符合'].map(name=>[name,ms(rows.find(r=>r.name===name)?.elapsed)]):[])
+      ]),
       ['首条字幕',ms(rows.find(r=>r.firstCaption)?.elapsed)],
       ['字幕更新间隔',distribution(rows.filter(r=>r.name==='字幕更新' && !r.firstCaption).map(r=>r.elapsed))],
       ['语义断句',distribution(rows.filter(r=>r.name==='语义判断' && !r.missing && r.audioAt!=null && !r.resumed).map(r=>r.at-r.audioAt).filter(ms=>ms>=0))],
       ['语义模型推理',distribution(rows.filter(r=>r.name==='语义判断' && Number.isFinite(r.inferenceMs)).map(r=>r.inferenceMs))],
-      ['ASR 请求',asr.length+' 次'],
+      ['ASR 请求',(a?a.previews+a.finals:asr.length)+' 次'],
       ['定稿失败',asr.filter(r=>r.name==='ASR 定稿' && r.status && r.status!=='取消').length+' 次'],
       ['ASR 预览接口',distribution(asr.filter(r=>r.name==='ASR 预览' && !r.status).map(r=>r.at-r.started))],
       ['ASR 定稿接口',distribution(asr.filter(r=>r.name==='ASR 定稿' && !r.status).map(r=>r.at-r.started))],
@@ -799,7 +814,7 @@ function inspectVoice(c) {
       el(card,'b',value)
     }
     const counts=labels.slice(2).map((name,i)=>name+' '+reviewed.filter(r=>r.label===i+2).length).join(' · ')
-    tip.textContent=(t.kind==='文字'?'双数值为 P50 / P95（毫秒），从文字提交算起。— 表示未测。':'双数值为 P50 / P95（毫秒）。首条字幕从人声检出算起，后续字幕显示更新间隔。提交、回复与想法从估算的人声结束算起。首字为模型返回，写入为页面更新。文字从提交算起。仅本窗口最近 20 组，每组最多 600 条事件。— 表示未测。'
+    tip.textContent=(t.kind==='文字'?'双数值为 P50 / P95（毫秒），从文字提交算起。— 表示未测。':'双数值为 P50 / P95（毫秒）。首条字幕与首个有效字从人声检出算起。末字稳定和画布首次符合从人声结束算起，仅回放核对。VAD 保留含边缘保护，预览和定稿按请求累计，含重叠、取消和重试。提交、回复与想法从估算的人声结束算起。首字为模型返回，写入为页面更新。文字从提交算起。仅本窗口最近 20 组，每组最多 600 条事件。— 表示未测。'
       +'  '+counts)+(t.truncated?' · 较早事件已截断':'')+
         (t.uncertainty!=null?' · 时钟校准误差估计 ±'+ms(t.uncertainty):' · 时钟未校准')
     const header=el(el(table,'thead'),'tr')
@@ -1001,6 +1016,41 @@ function evaluateMeeting(c) {
 const humanReference='文森特·卡索是全球知名的法国性格派演员。'
 const syntheticReference='我想做一款旅行笔记，支持照片和地图，请帮我整理成要点。'
 
+const correctionReference='我想做一款旅行笔记，先支持视频，不对，改成照片，再加上地图。'
+const replayNames=['真人录音','合成语音','模拟风扇','模拟伴奏节拍','旁人讲话叠加','长停顿','合成连续改口']
+const replayReference=index=>index===1?syntheticReference:index===6?correctionReference:humanReference
+
+// Deterministic 16 kHz fixtures shared by the desktop and offline evaluation.
+// The rhythm is a noise stress test, not a recorded song.
+export function replayPCM(audio,index,other) {
+  const pause=index===5?48000:0
+  const pcm=new Float32Array(audio.length+pause+32000)
+  const split=Math.floor(audio.length/2)
+  pcm.set(audio.subarray(0,split))
+  pcm.set(audio.subarray(split),split+pause)
+  if(index===4) {
+    for(let i=0;i<Math.min(audio.length,other.length);i++) pcm[i]+=.45*other[i]
+  }
+  if(index===2 || index===3) {
+    let seed=7,noise=0
+    for(let i=0;i<pcm.length;i++) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      noise=.86*noise+.14*(seed/2147483648-1)
+      const t=i/16000
+      pcm[i]+=index===2 ? .025*noise+.007*Math.sin(2*Math.PI*95*t)
+        : (.11*noise+.035*Math.sin(2*Math.PI*90*t))*Math.exp(-16*(t%.5))
+    }
+  }
+  return pcm.map(n=>Math.max(-1,Math.min(1,n)))
+}
+
+// A character score ignores punctuation. The built-in references are
+// single utterances, so also check for an extra stop or semantic split.
+export function replaySplit(reference,actual,turns) {
+  const stops=text=>text.trim().replace(/[。！？!?]+$/u,'').match(/[。！？!?]+/gu)?.length??0
+  return stops(reference)===0 && (turns>1 || stops(actual)>0)
+}
+
 export function characterError(reference,actual) {
   const chars=text=>Array.from(text.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu,''))
   const expected=chars(reference),received=chars(actual)
@@ -1014,10 +1064,12 @@ export function characterError(reference,actual) {
   return {errors:row.at(-1),length:expected.length}
 }
 
-export async function replaySpeech(c,status,synthetic=false,reference=synthetic?syntheticReference:humanReference) {
+export async function replaySpeech(c,status,sample=0,reference=replayReference(Number(sample))) {
   const {view,document:d}=c
   const original=c.chat
-  const text=syntheticReference
+  const index=Number(sample)
+  const synthetic=index===1 || index===6
+  const text=replayReference(index)
   status('准备中文测试音频…')
   const response=await view.fetch(synthetic?'/tide-voice/tts':'/tide-voice/sample',{method:'POST',headers:{'content-type':'application/json'},
     body:JSON.stringify(synthetic?{text}:{}),signal:view.AbortSignal.timeout(20000)})
@@ -1027,7 +1079,7 @@ export async function replaySpeech(c,status,synthetic=false,reference=synthetic?
   }
   if(!response.ok) throw Error('测试音频请求失败 · '+response.status)
   const bytes=await response.arrayBuffer()
-  let audio
+  let audio,other
   if(synthetic) {
     const rate=Number(response.headers.get('x-sample-rate'))
     if(!(rate>=8000 && rate<=96000)) throw Error('语音合成采样率异常')
@@ -1039,21 +1091,43 @@ export async function replaySpeech(c,status,synthetic=false,reference=synthetic?
   } else {
     const context=new view.OfflineAudioContext(1,16000,16000)
     audio=(await context.decodeAudioData(bytes)).getChannelData(0)
+    if(index===4) {
+      const second=await view.fetch('/tide-voice/sample',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({background:true}),signal:view.AbortSignal.timeout(20000)})
+      if(!second.ok) throw Error('旁人录音读取失败')
+      other=(await context.decodeAudioData(await second.arrayBuffer())).getChannelData(0)
+    }
   }
   if(!audio.length || audio.length>480000) throw Error('测试音频长度异常')
-  const samples=new Float32Array(audio.length+32000)
-  samples.set(audio)
+  const samples=replayPCM(audio,index,other)
   if(c.run || c.chat!==original || c.home.hidden || c.events.signal.aborted) throw Error('当前会议已切换或正在录音')
   d.getElementById('meeting-new').click()
   if (c.chat===original) throw Error('无法新建测试会议')
   c.start({})
   const run=c.run
-  run.probe=true
+  run.probe=run.trace.probe=true
+  const normalize=value=>value.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]/gu,'')
+  const expected=normalize(reference)
+  const matches=value=>(synthetic?['旅行','照片','地图']:['法国','演员']).every(word=>value.includes(word))
+  const boardMatches=()=>matches(c.board.textContent) && (index!==6 || !c.board.textContent.includes('视频'))
+  let first,complete,boardAt
+  // Inspect only this replay's DOM. A tentative match that disappears
+  // before stop must not qualify as the settled transcript or board.
+  const inspect=()=>{
+    if(c.run!==run || c.chat!==run.chat) return
+    const shown=normalize(c.live.textContent)
+    const now=Date.now()
+    if(expected && shown.startsWith(Array.from(expected)[0])) first??=now
+    complete=expected && shown===expected ? complete??now : undefined
+    boardAt=!c.board.hidden && boardMatches() ? boardAt??now : undefined
+  }
+  const observer=new view.MutationObserver(inspect)
+  for(const node of [c.live,c.board]) observer.observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']})
   const wait=ms=>new Promise(resolve=>view.setTimeout(resolve,ms))
   try {
     await run.ready
     const started=view.performance.now()
-    status('正在按原速输入 · '+(synthetic?text:'中文真人录音'))
+    status('正在按原速输入 · '+(synthetic?text:replayNames[index]))
     for(let i=0;i<samples.length;i+=1280) {
       const chunk=samples.subarray(i,i+1280)
       await wait(Math.max(0,started+(i+chunk.length)/16-view.performance.now()))
@@ -1068,20 +1142,30 @@ export async function replaySpeech(c,status,synthetic=false,reference=synthetic?
       await wait(120)
     }
     if(c.run!==run || run.finishing) throw Error('会议或录音已切换')
+    inspect()
+    observer.disconnect()
     const beforeFinish=run.raw
-    const live=run.sent>0 && run.sent===beforeFinish.length && run.trace.rows.some(r=>r.name==='想法更新')
+    const live=boardAt!=null && run.sent>0 && run.sent===beforeFinish.length && run.trace.rows.some(r=>r.name==='想法更新')
     await c.finish(run)
     await run.chat.admission
     if(c.chat!==run.chat) throw Error('会议已切换')
     const result=run.raw
-    const match=synthetic?['旅行','照片','地图'].every(word=>result.includes(word)&&c.board.textContent.includes(word)):
-      ['法国','见面会','卡索','电影','演员'].some(word=>result.includes(word)&&c.board.textContent.includes(word))
+    const match=matches(result) && boardMatches()
+    const trace=run.trace
+    const record=(name,at,base)=>{
+      if(at!=null && base!=null && at>=base) trace.add(name,{at,elapsed:at-base})
+    }
+    record('首个有效字',first,trace.onset)
+    if(normalize(result)===expected) record('末字稳定',complete,trace.end)
+    if(live && match) record('画布首次符合',boardAt,trace.end)
     const failed=run.trace.rows.some(r=>r.name==='ASR 定稿'&&r.status)
     const cer=characterError(reference,result)
     const score=cer?' · 字错率 '+(100*cer.errors/cer.length).toFixed(1)+'%（'+cer.errors+'/'+cer.length+'，忽略标点）':' · 无参考文本'
-    const ok=cer?.errors===0 && live && result===beforeFinish && match && !failed && !run.asrError && !run.chat.sendError && !run.abort.signal.aborted
-    status((ok?'通过':'需复核')+score+(run.asrError?' · '+run.asrError:'')+' · 停录前更新'+(live?'成功':'未完成')+' · 关键内容'+(match?'一致':'有遗漏')+' · 转写文本「'+result+'」 · 画布「'+c.board.textContent.slice(0,150)+'」')
+    const split=replaySplit(reference,result,trace.turns)
+    const ok=!split && cer?.errors===0 && live && result===beforeFinish && match && !failed && !run.asrError && !run.chat.sendError && !run.abort.signal.aborted
+    status((ok?'通过':'需复核')+score+(split?' · 句中出现分句，请核对':'')+(run.asrError?' · '+run.asrError:'')+' · 停录前更新'+(live?'成功':'未完成')+' · 关键内容'+(match?'一致':'有遗漏')+' · 转写文本「'+result+'」 · 画布「'+c.board.textContent.slice(0,150)+'」')
   } finally {
+    observer.disconnect()
     if(c.run===run && !run.finishing) c.cancel()
   }
 }

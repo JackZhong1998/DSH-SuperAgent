@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent / "python-deps"))
+sys.path.insert(0, (sys.argv[2] if len(sys.argv) > 2 else "") or str(Path(__file__).parent / "python-deps"))
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 import numpy as np

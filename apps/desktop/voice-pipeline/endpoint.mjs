@@ -1,4 +1,6 @@
 /** Audio endpoint inference is isolated from the wake worker and cloud transcription. */
+import { readFileSync, existsSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -6,6 +8,18 @@ import { createRequire } from 'node:module'
 import { AudioRing, RATE } from '../voice/engine.mjs'
 const require = createRequire(import.meta.url)
 const { Vad } = require('../node_modules/sherpa-onnx-node')
+
+// A shared development profile can point at a removed interpreter. Only
+// accept a local interpreter and its matching dependencies, never model overrides.
+export function localTurnRuntime(python) {
+  const file=new URL('./config.local.json',import.meta.url)
+  if ((python && existsSync(python)) || !existsSync(file)) return {}
+  let local
+  try {local=JSON.parse(readFileSync(file,'utf8'))} catch {return {}}
+  const valid=path=>typeof path==='string' && isAbsolute(path) && existsSync(path)
+  if(!local || !valid(local.python) || !valid(local.pythonDeps)) return {}
+  return {python:local.python,pythonDeps:local.pythonDeps}
+}
 
 /** One persistent, CPU-only Smart Turn worker. */
 export class SmartTurn {
@@ -15,7 +29,7 @@ export class SmartTurn {
     if (this.starting) return this.starting
     this.starting = new Promise((resolve, reject) => {
       const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/KEY|SECRET|TOKEN|PASSWORD/i.test(key)))
-      this.child = spawn(this.config.python, [fileURLToPath(new URL('./smart-turn-worker.py', import.meta.url)), this.config.smartTurnModel],
+      this.child = spawn(this.config.python, [fileURLToPath(new URL('./smart-turn-worker.py', import.meta.url)), this.config.smartTurnModel, this.config.pythonDeps || ''],
         { env: environment, stdio: ['pipe', 'pipe', 'pipe'] })
       this.exit = new Promise(done => this.child.once('exit', done))
       this.lines = createInterface({ input: this.child.stdout })
@@ -99,7 +113,10 @@ export class EndpointDetector {
     this.vad.acceptWaveform(samples); this.total += WINDOW
     this.collect(regions)
     if (!this.vad.isDetected()) { this.activeSince = null; return }
-    if (this.activeSince === null) this.trace?.('人声检出', { sample:this.total })
+    if (this.activeSince === null) {
+      if (this.pause) this.pause.resumed=true
+      this.trace?.('人声检出', { sample:this.total })
+    }
     this.activeSince ??= this.total
     if (this.total - this.activeSince >= this.splitSamples) {
       // Keep Silero's state across ASR batches. Flushing an active native
@@ -129,6 +146,7 @@ export class EndpointDetector {
     this.vadOrigin = this.total = this.ring.total
     this.activeSince = null
     this.checkedEnd = this.speechEnd = 0
+    if (this.pause) this.pause.resumed=true
     this.pause = undefined
     return regions
   }
@@ -144,6 +162,7 @@ export class EndpointDetector {
   /** Start ASR alongside Smart Turn. Long silence can recover a missed semantic end. */
   async observe(transcript, signal) {
     const end = this.speechEnd
+    if(this.pause && this.activeSince!==null) this.pause.resumed=true
     transcript.activity(this.activeSince !== null)
     const quiet = () => this.activeSince === null && this.speechEnd === end
     if (!end || !quiet()) return
@@ -153,7 +172,10 @@ export class EndpointDetector {
       this.pause = { end, publish: transcript.checkpoint(this.emittedEnd,end) }
     }
     const pause = this.pause
-    if (!pause.reviewed && seconds >= this.config.maxSilenceSeconds) {
+    // Use the model's configured completion decision for this pause. Missing
+    // inference still uses the short fallback, so a failed worker cannot stall ASR.
+    const limit=pause.incomplete ? this.config.incompleteSilenceSeconds??this.config.maxSilenceSeconds : this.config.maxSilenceSeconds
+    if (!pause.reviewed && seconds >= limit) {
       pause.reviewed = true
       pause.publish('deep', quiet)
     }
@@ -161,7 +183,7 @@ export class EndpointDetector {
     const boundary = await this.check(signal)
     // If the speaker resumes while inference or ASR is pending, merge
     // this pause into the continuing phrase instead of interrupting them.
-    if (boundary !== null) pause.publish('quick', () => this.activeSince===null)
+    if (boundary !== null) pause.publish('quick', () => !pause.resumed && this.activeSince===null)
   }
   async check(signal) {
     const end = this.speechEnd
@@ -176,6 +198,7 @@ export class EndpointDetector {
       this.trace?.('语义判断',{sample:end,started,probability,threshold:this.config.completionThreshold,
         inferenceMs, resumed:this.activeSince!==null || end!==this.speechEnd})
       signal.throwIfAborted()
+      if(this.pause?.end===end) this.pause.incomplete=probability<this.config.completionThreshold
       return probability >= this.config.completionThreshold ? boundary : null
     } catch (error) {
       this.trace?.('语义判断失败',{sample:end})

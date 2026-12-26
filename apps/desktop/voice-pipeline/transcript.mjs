@@ -2,9 +2,21 @@ import { setTimeout as delay } from 'node:timers/promises'
 const WORD_EDGE = /[A-Za-z\p{N}]/u
 const MAX_PENDING_SPEECH = 16000 * 300
 
+// Shared by the desktop recording route and the offline PCM replay.
+export function liveOptions(config) {
+  return {
+    detector: { ...config, speechPauseSeconds:config.liveSpeechPauseSeconds??.54,
+      pauseSeconds:Math.min(.4,config.pauseSeconds), maxSilenceSeconds:Math.min(1.35,config.maxSilenceSeconds??config.maxSegmentSeconds),
+      incompleteSilenceSeconds:Math.min(3.6,config.maxSilenceSeconds??config.maxSegmentSeconds),
+      maxSegmentSeconds:Math.min(config.maxSegmentSeconds,config.liveFinalSeconds??8.6) },
+    transcript:{ previewDelayMs:520, previewIntervalMs:1000, longPreviewMs:1500 }
+  }
+}
+
 /** Each ASR batch owns a disjoint set of captured speech samples, in recording order. */
 export class LiveTranscript {
-  constructor({ transcribe, signal, maxSegmentSamples, changed, previewDelayMs=288, previewIntervalMs=800, previewGuardMs=240 }) {
+  constructor({ transcribe, signal, maxSegmentSamples, changed, previewDelayMs=288, previewIntervalMs=800, longPreviewMs=previewIntervalMs, previewGuardMs=240 }) {
+    this.longPreview=longPreviewMs*16
     this.previewGuard=previewGuardMs*16; this.previewDelay=previewDelayMs*16; this.previewInterval=previewIntervalMs*16
     Object.assign(this, { transcribe, signal, maxSegmentSamples, changed })
     this.pending = []; this.pendingSize = 0; this.queue = []; this.queuedSize = 0
@@ -12,8 +24,10 @@ export class LiveTranscript {
     this.partial = ''; this.previewEnd = 0
     this.semanticEnd = 0; this.deepEnd = 0; this.speaking = false
   }
-  snapshot() { return { ...(this.events ? {events:this.events} : {}), text: this.text, partial: this.partial, typedThrough: this.typedThrough, speaking: this.speaking, semanticEnd: this.semanticEnd, deepEnd: this.deepEnd, revision: this.revision, transcribing: !!this.job, error: this.error } }
+  snapshot() { return { ...(this.audio ? {audio:{...this.audio}} : {}), ...(this.events ? {events:this.events} : {}), text: this.text, partial: this.partial, typedThrough: this.typedThrough, speaking: this.speaking, semanticEnd: this.semanticEnd, deepEnd: this.deepEnd, revision: this.revision, transcribing: !!this.job, error: this.error } }
   feedLive(detector,samples) {
+    this.audio??={input:0,retained:0,preview:0,final:0,previews:0,finals:0}
+    this.audio.input+=samples.length
     const regions=detector.feed(samples)
     this.append(regions)
     if (regions.length) this.submit()
@@ -27,7 +41,10 @@ export class LiveTranscript {
     // A continuing transcript already has visible text. Hold its next
     // preview to 480 ms to limit extra calls on short fragments.
     const delay=this.text?Math.max(this.previewDelay,480*16):this.previewDelay
-    if (end<this.previewBlockedUntil || end-detector.activeSince<delay || (this.previewEnd && end-this.previewEnd<this.previewInterval)) return
+    // A preview resends the entire phrase. Slow down only after three
+    // seconds of continuous speech with a usable interim caption.
+    const interval=this.partial && end-detector.activeSince>=48000?this.longPreview:this.previewInterval
+    if (end<this.previewBlockedUntil || end-detector.activeSince<delay || (this.previewEnd && end-this.previewEnd<interval)) return
     const start=Math.max(detector.emittedEnd,detector.vadOrigin,detector.activeSince-4800,end-Math.max(48000,this.maxSegmentSamples))
     // Avoid a near-empty request or a preview just before a forced final batch.
     if (end-start<Math.min(9600,this.previewDelay) || detector.splitSamples-(end-detector.activeSince)<this.previewGuard) return
@@ -36,7 +53,7 @@ export class LiveTranscript {
     const signal=AbortSignal.any([controller.signal,this.signal,AbortSignal.timeout(2200)])
     void (async()=>{
       try {
-        const text=(await this.transcribe(detector.ring.slice(start,end),signal)).trim()
+        const text=(await this.requestASR(detector.ring.slice(start,end),signal)).trim()
         if (!text || signal.aborted || this.previewJob!==controller) return
         this.partial=text
         this.revision++
@@ -47,6 +64,16 @@ export class LiveTranscript {
       }
       finally { if (this.previewJob===controller) this.previewJob=undefined }
     })()
+  }
+  // Count attempted ASR payloads even on cancellation and retry. Only
+  // detector regions are disjoint. Previews can overlap each other and finals.
+  requestASR(samples,signal) {
+    if (this.audio) {
+      const kind=signal===this.signal?'final':'preview'
+      this.audio[kind]+=samples.length
+      this.audio[kind+'s']++
+    }
+    return this.transcribe(samples,signal)
   }
   clearPreview() {
     this.previewJob?.abort()
@@ -63,6 +90,7 @@ export class LiveTranscript {
   append(regions) {
     if (this.signal.aborted) return
     for (const region of regions) {
+      if (this.audio) this.audio.retained+=region.samples.length
       if (this.pendingSize + this.queuedSize + region.samples.length > MAX_PENDING_SPEECH) {
         this.error ??= 'transcription_backlog'; this.changed(this.snapshot()); continue
       }
@@ -147,12 +175,17 @@ export class LiveTranscript {
         try {
           let text
           try {
-            text = (await this.transcribe(batch, this.signal)).trim()
+            text = (await this.requestASR(batch, this.signal)).trim()
           } catch (error) {
-            if (!['service-unavailable','service-error','timeout'].includes(error?.code ?? error?.message)) throw error
+            const code=error?.code ?? error?.message
+            // Recover a lost long utterance once. Never retry clipped breaths
+            // or add another deadline when the next final is already waiting.
+            const recover=code==='recognition_deadline' && size>64000 && !this.queue.length
+            if (!recover && !['service-unavailable','service-error','timeout'].includes(code)) throw error
             // Keep the batch in place so a retry cannot reorder or duplicate later speech.
             await delay(350, undefined, {signal:this.signal})
-            text = (await this.transcribe(batch, this.signal)).trim()
+            if(recover && this.queue.length) throw error
+            text = (await this.requestASR(batch, this.signal)).trim()
           }
           if (this.signal.aborted) break
           if (text) {

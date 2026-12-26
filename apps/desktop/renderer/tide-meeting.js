@@ -424,6 +424,7 @@ export function meeting(c,on) {
         chat.forecast?.text===text || run.finishing) return
     const old=chat.forecast
     if (old && !old.done) {old.next=text;return}
+    run.trace?.add('发起预测')
     const forecast=chat.forecast={text,run}
     forecast.buffer=''
     forecast.result=analyze(chat,text,run.abort.signal,delta=>{

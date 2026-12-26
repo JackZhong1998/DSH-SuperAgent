@@ -611,3 +611,23 @@ test('R03 a muted input or a failed audio processor ends capture and stale ASR e
   assert.equal(c.micState,'error')
   assert.deepEqual(events.map(e=>e[0]),['start','stop','start','stop'])
 })
+
+test('R07 standby PCM stays on the wake bridge and never starts meeting ASR',async()=>{
+  const {dom,controller:c,bridge}=fixture(true)
+  const {TideOutlineController}=await import('../renderer/tide-outline.js')
+  const operations=[]
+  const meeting=new TideOutlineController({document:dom.window.document,request:async op=>{operations.push(op);return {}}})
+  let frames=0
+  bridge.audio=async()=>{frames++;return {kind:'none'}}
+  try {
+    await c.ready
+    await c.listen()
+    for(let i=0;i<25;i++) {
+      c.onSamples(new Float32Array(1280).fill(.15))
+      await new Promise(resolve=>setImmediate(resolve))
+    }
+    assert.equal(frames,25)
+    assert.equal(c.mode,'listening')
+    assert.deepEqual(operations.filter(op=>['start','audio','finish'].includes(op)),[])
+  } finally {meeting.dispose();await c.shutdown();dom.window.close()}
+})
