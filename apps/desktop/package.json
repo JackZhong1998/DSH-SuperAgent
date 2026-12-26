@@ -102,6 +102,6 @@
     "tencentcloud-sdk-nodejs-teo": "4.1.330",
     "typescript": "^6.0.3",
     "vite": "^6.4.3",
-    "zod": "4.6.6"
+    "zod": "4.6.7"
   }
 }
